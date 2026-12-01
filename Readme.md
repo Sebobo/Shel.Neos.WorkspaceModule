@@ -62,6 +62,8 @@ Discarding a change never leaves its children behind: a node that was created in
 is removed together with the subtree below it, so that no child is left below a parent that
 does not exist anymore.
 
+![Review changes](Documentation/ReviewChanges.png)
+
 ## The structure of the code
 
 The code follows the style of the `Neos.Workspace.Ui` package of the core, so that the parts of

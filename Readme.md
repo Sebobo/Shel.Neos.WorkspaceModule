@@ -11,7 +11,7 @@ This Neos CMS plugin provides an alternative workspace module with added feature
 ⚠️This plugin will be fully integrated into Neos 9.x and will be marked as deprecated afterward. ⚠️
 Follow the integration on slack.neos.io in channel #project-new-workspace-module, or on [Github](https://github.com/neos/neos-development-collection/issues/4255). 
 
-Support for the 8.3 version will be continued until support end of 8.3 LTS.
+Support for the 8.3 + 8.4 version will be continued until the [EOL of 8.3 and 8.4 LTS](https://www.neos.io/features/release-process.html).
 
 ## Screenshots
 
@@ -52,6 +52,23 @@ Workspaces can be deleted at any time.
 
 ![Deletion dialog](Documentation/DeleteDialog.png)
 
+## The review of a workspace
+
+Beside the list of workspaces, the module offers a review of the unpublished changes of a
+workspace: the documents with changes on the left, the changes of the selected document on the
+right, with the diff of the changed properties. The list of the documents takes a third of the
+review and can be made wider or narrower with the grip in its lower corner.
+Discarding a change never leaves its children behind: a node that was created in the workspace
+is removed together with the subtree below it, so that no child is left below a parent that
+does not exist anymore.
+
+![Review changes](Documentation/ReviewChanges.png)
+
+## The structure of the code
+
+The code follows the style of the `Neos.Workspace.Ui` package of the core, so that the parts of
+it that are worth it can be merged into the core later on.
+
 ## Installation
 
 Run
@@ -68,7 +85,7 @@ Then apply database migrations
 
 ## Support
 
-* Neos 5.3 - 8.x
+* Neos 8.3 + 8.4
 * PostgreSQL & MySQL / MariaDB
                                 
 ## Detailed feature list

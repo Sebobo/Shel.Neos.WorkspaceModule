@@ -77,6 +77,8 @@ final class PreviewDocumentService
             'removedContentShown' => false,
         ]);
 
+        // The context does not find a node for every path, although its documentation says so.
+        /** @var NodeInterface|null $node */
         $node = $context->getNode($nodePath);
         if (!$node instanceof NodeInterface) {
             return null;
@@ -115,7 +117,7 @@ final class PreviewDocumentService
 
         $siteNodeName = strtok(substr($nodePath, strlen($sitesRoot)), '/');
 
-        return $siteNodeName !== false && $siteNodeName !== '' ? $siteNodeName : null;
+        return $siteNodeName !== false ? $siteNodeName : null;
     }
 
     /**
@@ -126,6 +128,9 @@ final class PreviewDocumentService
      */
     private function primaryDomainOf(Site $site): ?Domain
     {
+        // A site without an active domain has no primary domain, although the site does not
+        // say so.
+        /** @var Domain|null $primaryDomain */
         $primaryDomain = $site->getPrimaryDomain();
         if ($primaryDomain instanceof Domain && $primaryDomain->getActive()) {
             return $primaryDomain;

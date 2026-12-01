@@ -289,6 +289,8 @@ final class NodeTreeService
 
         $sitePath = '/sites/' . $siteNodeName;
         $ancestors = [];
+        // The parent of the root node is null, although the interface does not say so.
+        /** @var NodeInterface|null $parent */
         $parent = $baseNode->getParent();
         while ($parent !== null && $parent->getPath() !== $sitePath) {
             $ancestors[] = $parent;

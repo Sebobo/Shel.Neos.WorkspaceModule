@@ -18,11 +18,10 @@ use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\ContentRepository\Domain\Service\PublishingService;
 use Neos\Flow\Persistence\PersistenceManagerInterface;
-use Neos\Neos\Domain\Model\User;
 use Neos\Neos\Domain\Service\UserService;
 use Neos\Neos\EventLog\Domain\Model\NodeEvent;
-use Neos\Neos\EventLog\Domain\Repository\EventRepository;
 use Psr\Log\LoggerInterface;
+use Shel\Neos\WorkspaceModule\Domain\Repository\NodeEventRepository;
 use Shel\Neos\WorkspaceModule\ViewModel\ActivityItem;
 
 #[Flow\Scope('singleton')]
@@ -54,7 +53,7 @@ class WorkspaceActivityService
     protected PublishingService $publishingService;
 
     #[Flow\Inject]
-    protected EventRepository $eventRepository;
+    protected NodeEventRepository $nodeEventRepository;
 
     #[Flow\Inject]
     protected RelativeDateService $relativeDateService;
@@ -95,7 +94,7 @@ class WorkspaceActivityService
             return null;
         }
 
-        $query = $this->eventRepository->createQuery();
+        $query = $this->nodeEventRepository->createQuery();
         /** @var NodeEvent|null $event */
         $event = $query
             ->matching(

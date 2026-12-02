@@ -46,10 +46,17 @@ final class PreviewUriService
      * document in a workspace.
      *
      * Null when the review is not opened over http - there is no host the preview could be
-     * loaded from then.
+     * loaded from then - and when there is no context path, because there is no document to
+     * preview then.
      */
     public function uriFor(string $contextPath): ?string
     {
+        if ($contextPath === '') {
+            // A route for an empty node is no preview of a document - the content repository
+            // does not even accept an empty path as the path of a node.
+            return null;
+        }
+
         $currentUri = $this->currentUri();
         if ($currentUri === null) {
             return null;

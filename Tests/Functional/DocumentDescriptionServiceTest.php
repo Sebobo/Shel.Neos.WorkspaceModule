@@ -75,6 +75,23 @@ class DocumentDescriptionServiceTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function aDocumentThatWasCreatedAndRemovedHasNoPublishedVersion(): void
+    {
+        $site = $this->nodeInTestWorkspace('/sites/' . $this->siteNodeName);
+        self::assertInstanceOf(NodeInterface::class, $site);
+        $newDocument = $site->createNode('new-page', $this->nodeTypeManager->getNodeType('Acme.Demo:Page'));
+        $this->persistenceManager->persistAll();
+        $newDocument->remove();
+        $this->persistenceManager->persistAll();
+
+        // The document was never published, so there is no published version to compare it with.
+        $document = $this->documentDescriptionService->describeDocument($newDocument);
+
+        self::assertSame('deleted', $document->kind);
+        self::assertNull($document->previewBaseUrl);
+    }
+
+    #[Test]
     public function aDocumentThatOnlyLostSomethingBelowItIsAnEditedOne(): void
     {
         $home = $this->nodeInTestWorkspace($this->sitePath('/home'));

@@ -61,8 +61,9 @@ final class DocumentDescriptionService
             baseContextPath: $baseContextPath,
             previewUrl: $previewUrl,
             // A document that was created in the workspace has no published version - there
-            // is nothing to compare it with.
-            previewBaseUrl: $kind === 'created'
+            // is nothing to compare it with. A document that was created and removed again
+            // has none either: it never existed outside of the workspace.
+            previewBaseUrl: $baseContextPath === ''
                 ? null
                 : $this->previewUriService->uriFor($baseContextPath),
         );

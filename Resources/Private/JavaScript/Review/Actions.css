@@ -119,20 +119,30 @@
  */
 .neos.neos-module.neos-module-management-workspaces {
     /*
-     * The button that goes back to the overview of the workspaces stands at the left of the
-     * footer, the way the other modules of the backend put the way back in their footer.
+     * The navigation of the review stands at the left of the footer: the way back to the
+     * overview and the way on to the base workspace of the reviewed workspace.
      *
      * The selector is the long one of the module, because the core gives every button of the
-     * footer a margin on its right - and the button that stands at the left needs the room
-     * of the footer for itself.
+     * footer a margin on its right, and the navigation needs the room of the footer for
+     * itself.
      */
-    .neos-footer .workspace-review-back {
+    .workspace-review-navigation {
         margin-right: auto;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-Half);
+    }
+
+    .workspace-review-navigation .neos-button {
+        margin-right: 0;
+    }
+
+    /* the core centres the text of a button - these labels stand at their left */
+    .neos-footer .workspace-review-back,
+    .neos-footer .workspace-review-to-base-workspace {
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-Half);
-        /* the core centres the text of a button - the label of the back button stands at its
-           left, and it does not break into two lines */
         text-align: left;
         white-space: nowrap;
         text-decoration: none;

@@ -304,6 +304,15 @@
             <trans-unit id="review.backToWorkspaces">
                 <source>Back to the workspaces</source>
             </trans-unit>
+            <trans-unit id="review.reviewBaseWorkspace">
+                <source>Review base workspace</source>
+            </trans-unit>
+            <trans-unit id="review.reviewBaseWorkspaceTitle">
+                <source>Review the changes in the base workspace '{0}'</source>
+            </trans-unit>
+            <trans-unit id="review.basedOnWorkspace">
+                <source>This workspace is based on '{0}'</source>
+            </trans-unit>
             <trans-unit id="review.resetSelection">
                 <source>Reset the selection</source>
             </trans-unit>

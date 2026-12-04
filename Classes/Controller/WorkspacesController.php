@@ -683,11 +683,14 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
     {
         $this->validateWorkspaceAccess($workspace);
         $dimensionValues = $this->assignDimensions($dimensions);
+        $baseWorkspace = $workspace->getBaseWorkspace();
         $this->view->assignMultiple([
             'selectedWorkspace' => $workspace,
             'selectedWorkspaceName' => $workspace->getName(),
             'selectedWorkspaceLabel' => $workspace->getTitle() ?: $workspace->getName(),
             'baseWorkspaceLabel' => $this->baseWorkspaceLabel($workspace),
+            'baseWorkspaceName' => $baseWorkspace === null ? '' : $baseWorkspace->getName(),
+            'canReviewBaseWorkspace' => $baseWorkspace !== null && $this->userCanAccessWorkspace($baseWorkspace),
             'lastActivity' => $this->workspaceActivityService->lastChangeOf($workspace),
             'canPublishToBaseWorkspace' => $workspace->getBaseWorkspace() !== null
                 && $this->userService->currentUserCanPublishToWorkspace($workspace->getBaseWorkspace()),

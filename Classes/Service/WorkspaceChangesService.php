@@ -247,7 +247,7 @@ final class WorkspaceChangesService
             $dimensionValues,
         );
 
-        return $documentChanges?->changes ?? [];
+        return $documentChanges->changes ?? [];
     }
 
     /**
@@ -338,6 +338,10 @@ final class WorkspaceChangesService
     /**
      * The number of the changes of a workspace, by their kind.
      *
+     * The count does not need the documents the changes belong to: it counts the changes
+     * themselves. That is much cheaper than the grouping of the review, which walks up to
+     * the document of every change.
+     *
      * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
      */
     public function getChangesCount(Workspace $workspace, array $dimensionValues = []): PendingChanges
@@ -345,21 +349,83 @@ final class WorkspaceChangesService
         $new = 0;
         $changed = 0;
         $removed = 0;
-        foreach ($this->groupChangesByDocument($workspace, $dimensionValues) as $siteChanges) {
-            foreach ($siteChanges->documents as $documentChanges) {
-                foreach ($documentChanges->changes as $node) {
-                    if ($node->isRemoved()) {
-                        $removed++;
-                    } elseif ($this->nodeTreeService->isNewInBaseWorkspace($node)) {
-                        $new++;
-                    } else {
-                        $changed++;
-                    }
-                }
+        foreach ($this->unpublishedNodes($workspace, $dimensionValues) as $node) {
+            if ($node->isRemoved()) {
+                $removed++;
+            } elseif ($this->nodeTreeService->isNewInBaseWorkspace($node)) {
+                $new++;
+            } else {
+                $changed++;
             }
         }
 
         return new PendingChanges(new: $new, changed: $changed, removed: $removed);
+    }
+
+    /**
+     * The unpublished nodes of a workspace that the review shows.
+     *
+     * The changes of the content collections are not shown on their own: the content below
+     * them is shown instead.
+     *
+     * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
+     * @param string|null $documentPath the path of a document: only the changes of that
+     *                                  document and of the documents below it are returned
+     * @return list<NodeInterface>
+     */
+    private function unpublishedNodes(Workspace $workspace, array $dimensionValues, ?string $documentPath = null): array
+    {
+        // The context of the variants that are shown: a node that belongs to another variant
+        // of its document is not part of the review then.
+        $variantContext = $dimensionValues === [] ? null : $this->contextFactory->create([
+            'workspaceName' => $workspace->getName(),
+            'dimensions' => $dimensionValues,
+            'removedContentShown' => true,
+        ]);
+
+        $nodes = [];
+        foreach ($this->publishingService->getUnpublishedNodes($workspace) as $node) {
+            if ($documentPath !== null && !$this->isInDocument($node->getPath(), $documentPath)) {
+                continue;
+            }
+            $skipCollectionChanges = $node->getNodeType()->isOfType('Neos.Neos:ContentCollection')
+                && !$node->getNodeType()->isOfType('Neos.Neos:Content');
+            if ($skipCollectionChanges) {
+                continue;
+            }
+            if ($variantContext !== null && $variantContext->getNodeByIdentifier($node->getIdentifier()) === null) {
+                // The node belongs to another variant of its document.
+                continue;
+            }
+
+            // Filter by primary dimension value: compare the node's own dimension values
+            // with the selected preset's first (primary) value for each dimension. This prevents
+            // fallback matches - a German preset that falls back to English will not show English nodes.
+            if ($dimensionValues !== []) {
+                $nodeDimensions = $node->getDimensions();
+                foreach ($nodeDimensions as $dimName => $dimValues) {
+                    if (!isset($dimensionValues[$dimName])) {
+                        continue;
+                    }
+                    // Selected preset's primary value (first in the list, possibly a fallback chain)
+                    $selectedPrimary = reset($dimensionValues[$dimName]);
+                    // Node's own primary dimension value
+                    $nodeValue = $dimValues[0] ?? null;
+                    if ($selectedPrimary !== '' && $nodeValue !== $selectedPrimary) {
+                        // Node's dimension doesn't match the selected preset's primary value.
+                        continue 2;
+                    }
+                }
+            }
+            $pathParts = explode('/', $node->getPath());
+            if (count($pathParts) <= 2) {
+                continue;
+            }
+
+            $nodes[] = $node;
+        }
+
+        return $nodes;
     }
 
     /**
@@ -478,55 +544,11 @@ final class WorkspaceChangesService
             return $this->groupedChangesCache[$cacheKey];
         }
 
-        // The context of the variants that are shown: a node that belongs to another variant
-        // of its document is not part of the review then.
-        $variantContext = $dimensionValues === [] ? null : $this->contextFactory->create([
-            'workspaceName' => $workspace->getName(),
-            'dimensions' => $dimensionValues,
-            'removedContentShown' => true,
-        ]);
-
         // The changes of every document, keyed by the context path of the document: the
         // variants of a document share their identifier.
         /** @var array<string, array{document: NodeInterface, siteNodeName: string, treeKey: list<string>, changes: list<NodeInterface>}> $documents */
         $documents = [];
-        foreach ($this->publishingService->getUnpublishedNodes($workspace) as $node) {
-            if ($documentPath !== null && !$this->isInDocument($node->getPath(), $documentPath)) {
-                continue;
-            }
-            $skipCollectionChanges = $node->getNodeType()->isOfType('Neos.Neos:ContentCollection')
-                && !$node->getNodeType()->isOfType('Neos.Neos:Content');
-            if ($skipCollectionChanges) {
-                continue;
-            }
-            if ($variantContext !== null && $variantContext->getNodeByIdentifier($node->getIdentifier()) === null) {
-                // The node belongs to another variant of its document.
-                continue;
-            }
-
-            // Filter by primary dimension value: compare the node's own dimension values
-            // with the selected preset's first (primary) value for each dimension. This prevents
-            // fallback matches - a German preset that falls back to English will not show English nodes.
-            if ($dimensionValues !== []) {
-                $nodeDimensions = $node->getDimensions();
-                foreach ($nodeDimensions as $dimName => $dimValues) {
-                    if (!isset($dimensionValues[$dimName])) {
-                        continue;
-                    }
-                    // Selected preset's primary value (first in the list, possibly a fallback chain)
-                    $selectedPrimary = reset($dimensionValues[$dimName]);
-                    // Node's own primary dimension value
-                    $nodeValue = $dimValues[0] ?? null;
-                    if ($selectedPrimary !== '' && $nodeValue !== $selectedPrimary) {
-                        // Node's dimension doesn't match the selected preset's primary value.
-                        continue 2;
-                    }
-                }
-            }
-            $pathParts = explode('/', $node->getPath());
-            if (count($pathParts) <= 2) {
-                continue;
-            }
+        foreach ($this->unpublishedNodes($workspace, $dimensionValues, $documentPath) as $node) {
             $document = $this->nodeTreeService->closestDocument($node);
             if ($document === null) {
                 continue;

@@ -982,6 +982,29 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
     }
 
     /**
+     * The number of the changes of a workspace, by their kind.
+     *
+     * The core calculates the count with the changes of every document and their
+     * difference to the published version - the most expensive part of the overview, for
+     * three numbers per workspace. The count does not need the changes themselves: the
+     * module counts them without the documents they belong to.
+     *
+     * @param Workspace $selectedWorkspace
+     * @return array{new: int, changed: int, removed: int, total: int}
+     */
+    protected function computeChangesCount(Workspace $selectedWorkspace): array
+    {
+        $changesCount = $this->workspaceChangesService->getChangesCount($selectedWorkspace);
+
+        return [
+            'new' => $changesCount->new,
+            'changed' => $changesCount->changed,
+            'removed' => $changesCount->removed,
+            'total' => $changesCount->total,
+        ];
+    }
+
+    /**
      * The answer of an action that changed something: the list of documents and the changes of
      * the document that was open, both refreshed.
      *

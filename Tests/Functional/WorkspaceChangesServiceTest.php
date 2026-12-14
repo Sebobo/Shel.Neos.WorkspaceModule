@@ -329,8 +329,9 @@ class WorkspaceChangesServiceTest extends WorkspaceTestCase
 
         self::assertSame(1, $pendingChanges->new);
         self::assertSame(1, $pendingChanges->changed);
-        self::assertSame(1, $pendingChanges->removed);
-        self::assertSame(3, $pendingChanges->total);
+        // The page that was removed and the text below it are two changes.
+        self::assertSame(2, $pendingChanges->removed);
+        self::assertSame(4, $pendingChanges->total);
     }
 
     /**

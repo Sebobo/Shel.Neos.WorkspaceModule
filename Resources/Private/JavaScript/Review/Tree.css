@@ -104,6 +104,15 @@
         margin-top: 24px;
     }
 
+    /*
+     * The workspace the reviewed workspace is based on. The line stands below the headline
+     * and makes the publishing target visible before the reviewer reaches the actions.
+     */
+    .workspace-review-base-workspace {
+        margin-bottom: var(--spacing-Half);
+        color: var(--review-text-muted);
+    }
+
     .workspace-review-sidebar {
         /*
          * The list of the documents takes a third of the review, and it can be made wider or

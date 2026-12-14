@@ -395,6 +395,18 @@
                 <source>Back to the workspaces</source>
                 <target>Zurück zu den Arbeitsbereichen</target>
             </trans-unit>
+            <trans-unit id="review.reviewBaseWorkspace">
+                <source>Review base workspace</source>
+                <target>Basis-Arbeitsbereich prüfen</target>
+            </trans-unit>
+            <trans-unit id="review.reviewBaseWorkspaceTitle">
+                <source>Review the changes in the base workspace '{0}'</source>
+                <target>Änderungen im Basis-Arbeitsbereich '{0}' prüfen</target>
+            </trans-unit>
+            <trans-unit id="review.basedOnWorkspace">
+                <source>This workspace is based on '{0}'</source>
+                <target>Dieser Arbeitsbereich basiert auf '{0}'</target>
+            </trans-unit>
             <trans-unit id="review.resetSelection">
                 <source>Reset the selection</source>
                 <target>Auswahl zurücksetzen</target>

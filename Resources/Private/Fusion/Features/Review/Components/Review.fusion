@@ -11,6 +11,8 @@ prototype(Shel.Neos.WorkspaceModule:Component.Review) < prototype(Neos.Fusion:Co
         selectedWorkspaceName = ${PropTypes.string}
         selectedWorkspaceLabel = ${PropTypes.string}
         baseWorkspaceLabel = ${PropTypes.string}
+        baseWorkspaceName = ${PropTypes.string}
+        canReviewBaseWorkspace = ${PropTypes.boolean}
         canPublishToBaseWorkspace = ${PropTypes.boolean}
         flashMessages = ${PropTypes.arrayOf(PropTypes.any)}
         contentDimensions = ${PropTypes.arrayOf(PropTypes.any)}
@@ -29,6 +31,13 @@ prototype(Shel.Neos.WorkspaceModule:Component.Review) < prototype(Neos.Fusion:Co
         # The overview of the workspaces - the button at the top of the review goes back to it.
         indexUri = Neos.Fusion:UriBuilder {
             action = 'index'
+        }
+        # The review of the base workspace, reached from the button next to the way back. The
+        # dimensions of the current review travel along.
+        baseWorkspaceUri = Neos.Fusion:UriBuilder {
+            action = 'show'
+            arguments.workspace = ${props.baseWorkspaceName}
+            arguments.dimensions = ${props.selectedDimensions}
         }
         treeUri = Neos.Fusion:UriBuilder {
             action = 'documentTree'
@@ -90,6 +99,12 @@ prototype(Shel.Neos.WorkspaceModule:Component.Review) < prototype(Neos.Fusion:Co
                         {private.i18n.id('review.unpublishedChanges').arguments([props.selectedWorkspaceLabel]).translate()}
                     </legend>
                     <div
+                        @if.hasAnotherBaseWorkspace={props.baseWorkspaceName != '' && props.baseWorkspaceName != 'live'}
+                        class="workspace-review-base-workspace"
+                    >
+                        {private.i18n.id('review.basedOnWorkspace').arguments([props.baseWorkspaceLabel]).translate()}
+                    </div>
+                    <div
                         @if.hasLastActivity={props.lastActivity != null}
                         class="workspace-review-activity"
                         title={private.i18n.id(props.lastActivity.author ? 'review.lastChangeTitle' : 'review.lastChangeTitleWithoutAuthor').arguments([Date.formatCldrDateTime(props.lastActivity.dateTime, 'long'), private.lastActivityAuthor]).translate()}
@@ -132,14 +147,25 @@ prototype(Shel.Neos.WorkspaceModule:Component.Review) < prototype(Neos.Fusion:Co
                 baseWorkspaceLabel={props.baseWorkspaceLabel}
             />
             <div class="neos-footer workspace-review-actions">
-                <a
-                    class="neos-button workspace-review-back"
-                    href={private.indexUri}
-                    title={private.i18n.id('review.backToWorkspaces').translate()}
-                >
-                    <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-arrow-left"/>
-                    <span>{private.i18n.id('review.backToWorkspaces').translate()}</span>
-                </a>
+                <div class="workspace-review-navigation">
+                    <a
+                        class="neos-button workspace-review-back"
+                        href={private.indexUri}
+                        title={private.i18n.id('review.backToWorkspaces').translate()}
+                    >
+                        <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-arrow-left"/>
+                        <span>{private.i18n.id('review.backToWorkspaces').translate()}</span>
+                    </a>
+                    <a
+                        @if.canReviewBaseWorkspace={props.canReviewBaseWorkspace}
+                        class="neos-button workspace-review-to-base-workspace"
+                        href={private.baseWorkspaceUri}
+                        title={private.i18n.id('review.reviewBaseWorkspaceTitle').arguments([props.baseWorkspaceLabel]).translate()}
+                    >
+                        <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-level-up-alt"/>
+                        <span>{private.i18n.id('review.reviewBaseWorkspace').translate()}</span>
+                    </a>
+                </div>
                 <Shel.Neos.WorkspaceModule:Component.Button
                     customClass="workspace-review-reset"
                     icon="fas fa-times-circle"

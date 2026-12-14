@@ -4,6 +4,7 @@ namespace Shel\Neos\WorkspaceModule\Tests\Functional;
 
 use GuzzleHttp\Psr7\Uri;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
+use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\ContentRepository\Domain\Repository\NodeDataRepository;
 use Neos\Flow\I18n\Translator;
 use Neos\Flow\Security\Account;
@@ -95,6 +96,36 @@ class ReviewActionsTest extends WorkspaceTestCase
         // The button stands at the top of the review and goes back to the overview.
         self::assertStringContainsString('workspace-review-back', $body);
         self::assertStringContainsString('moduleArguments%5B%40action%5D=index', $body);
+    }
+
+    #[Test]
+    public function theReviewOfAWorkspaceBasedOnAnotherWorkspacePointsToThatWorkspace(): void
+    {
+        $baseWorkspace = new Workspace('base-topic', $this->liveWorkspace());
+        $baseWorkspace->setTitle('Base topic');
+        $topicWorkspace = new Workspace('topic-test', $baseWorkspace);
+        $topicWorkspace->setTitle('Topic');
+        $this->workspaceRepository->add($baseWorkspace);
+        $this->workspaceRepository->add($topicWorkspace);
+        $this->persistenceManager->persistAll();
+
+        $response = $this->request('show', ['workspace' => 'topic-test']);
+        self::assertSame(200, $response->getStatusCode(), $this->answerOf($response));
+
+        $body = (string)$response->getBody();
+        self::assertStringContainsString('workspace-review-base-workspace', $body);
+        self::assertStringContainsString('Base topic', $body);
+        self::assertStringContainsString('workspace-review-to-base-workspace', $body);
+        self::assertStringContainsString('workspace%5D=base-topic', $body);
+    }
+
+    #[Test]
+    public function theReviewOfAWorkspaceBasedOnLiveDoesNotPointToAnotherWorkspace(): void
+    {
+        $body = (string)$this->request('show')->getBody();
+
+        self::assertStringNotContainsString('workspace-review-base-workspace', $body);
+        self::assertStringNotContainsString('workspace-review-to-base-workspace', $body);
     }
 
     #[Test]

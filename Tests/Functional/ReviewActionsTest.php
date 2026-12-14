@@ -12,6 +12,7 @@ use Neos\Flow\Security\AccountRepository;
 use Neos\Flow\Security\Context;
 use Neos\Neos\Domain\Model\Domain;
 use Neos\Neos\Domain\Repository\DomainRepository;
+use Neos\Neos\Utility\User as UserUtility;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -69,6 +70,35 @@ class ReviewActionsTest extends WorkspaceTestCase
     {
         $this->authenticateAs(['Neos.Neos:Editor']);
         $this->createContentInLiveWorkspace();
+    }
+
+    #[Test]
+    public function theOverviewCountsTheChangesOfTheWorkspaces(): void
+    {
+        $this->openReview();
+        $this->changeTheTitleOfTheHomePage('A new title');
+        $this->removeTheAboutUsPage();
+
+        // The overview shows the personal workspace of the user next to the other ones.
+        $account = $this->securityContext->getAccount();
+        $personalWorkspace = new Workspace(
+            UserUtility::getPersonalWorkspaceNameForUsername($account->getAccountIdentifier()),
+            $this->liveWorkspace(),
+        );
+        $this->workspaceRepository->add($personalWorkspace);
+        $this->persistenceManager->persistAll();
+
+        $response = $this->request('getChanges', ['@format' => 'json']);
+        self::assertSame(200, $response->getStatusCode(), $this->answerOf($response));
+
+        $answer = json_decode((string)$response->getBody(), true);
+        self::assertIsArray($answer);
+        self::assertSame(
+            // The page that was removed and the text below it are two changes.
+            ['new' => 0, 'changed' => 1, 'removed' => 2, 'total' => 3],
+            $answer['changesByWorkspace']['test'] ?? null,
+            'the overview counts the changes of the workspace'
+        );
     }
 
     #[Test]

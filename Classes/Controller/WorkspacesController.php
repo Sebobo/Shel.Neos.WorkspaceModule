@@ -751,7 +751,9 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
             'selectedWorkspaceName' => $workspace->getName(),
             // The list of the documents does not travel with this answer: opening a document
             // changes nothing, and the list is the expensive part of the answer.
-            'selectedDocument' => $document,
+            'selectedDocument' => $documentNode === null
+                ? $document
+                : $this->nodeTreeService->contextPathOf($documentNode),
             'changes' => $changes,
             'document' => $documentItem,
             'baseWorkspaceLabel' => $this->baseWorkspaceLabel($workspace),
@@ -983,6 +985,29 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
     }
 
     /**
+     * The number of the changes of a workspace, by their kind.
+     *
+     * The core calculates the count with the changes of every document and their
+     * difference to the published version - the most expensive part of the overview, for
+     * three numbers per workspace. The count does not need the changes themselves: the
+     * module counts them without the documents they belong to.
+     *
+     * @param Workspace $selectedWorkspace
+     * @return array{new: int, changed: int, removed: int, total: int}
+     */
+    protected function computeChangesCount(Workspace $selectedWorkspace): array
+    {
+        $changesCount = $this->workspaceChangesService->getChangesCount($selectedWorkspace);
+
+        return [
+            'new' => $changesCount->new,
+            'changed' => $changesCount->changed,
+            'removed' => $changesCount->removed,
+            'total' => $changesCount->total,
+        ];
+    }
+
+    /**
      * The answer of an action that changed something: the list of documents and the changes of
      * the document that was open, both refreshed.
      *
@@ -1016,7 +1041,9 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
             'selectedWorkspace' => $workspace,
             'selectedWorkspaceName' => $workspace->getName(),
             'sites' => $this->workspaceChangesService->getDocumentsWithChanges($workspace, $dimensionValues),
-            'selectedDocument' => $document?->getContextPath() ?? '',
+            'selectedDocument' => $document === null
+                ? ''
+                : $this->nodeTreeService->contextPathOf($document),
             'changes' => $changes,
             'document' => $documentItem,
             'baseWorkspaceLabel' => $this->baseWorkspaceLabel($workspace),

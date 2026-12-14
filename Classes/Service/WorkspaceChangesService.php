@@ -14,7 +14,7 @@ namespace Shel\Neos\WorkspaceModule\Service;
 
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Model\Workspace;
-use Neos\Eel\FlowQuery\FlowQuery;
+use Neos\ContentRepository\Domain\Utility\NodePaths;
 use Neos\Flow\Annotations as Flow;
 use Neos\Neos\Domain\Repository\SiteRepository;
 use Neos\Neos\Domain\Service\ContentContextFactory;
@@ -108,13 +108,14 @@ final class WorkspaceChangesService
         $level = 0;
         $nearestListedAncestor = null;
         foreach (array_reverse($ancestors) as $ancestor) {
-            if (isset($listedDocuments[$ancestor->getContextPath()])) {
+            $ancestorContextPath = $this->nodeTreeService->contextPathOf($ancestor);
+            if (isset($listedDocuments[$ancestorContextPath])) {
                 $level++;
-                $nearestListedAncestor = $ancestor->getContextPath();
+                $nearestListedAncestor = $ancestorContextPath;
             }
         }
         $parentIsInList = $ancestors !== []
-            && isset($listedDocuments[$ancestors[0]->getContextPath()]);
+            && isset($listedDocuments[$this->nodeTreeService->contextPathOf($ancestors[0])]);
 
         return new DocumentItem(
             contextPath: $description->contextPath,
@@ -155,7 +156,7 @@ final class WorkspaceChangesService
 
         $changesByContextPath = [];
         foreach ($changes as $change) {
-            $changesByContextPath[$change->getContextPath()] = true;
+            $changesByContextPath[$this->nodeTreeService->contextPathOf($change)] = true;
         }
 
         $entries = [];
@@ -187,7 +188,7 @@ final class WorkspaceChangesService
                 relativeDateTimeLabel: $this->relativeDateService->label($change->lastModificationDateTime),
                 contentChanges: $change->contentChanges,
                 requiredParents: $requiredParent instanceof NodeInterface
-                    ? [$requiredParent->getContextPath()]
+                    ? [$this->nodeTreeService->contextPathOf($requiredParent)]
                     : [],
                 ancestors: $change->ancestors,
                 movedFrom: $change->movedFrom,
@@ -206,40 +207,132 @@ final class WorkspaceChangesService
      * repository, because a document whose change is a removal does not exist any more in the
      * workspace - it is only there as a removed node, which the content repository hides.
      *
+     * The context path names the variant of the document: the path of the document and the
+     * dimension values of its own variant.
+     *
      * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
      */
     public function findDocumentInChanges(Workspace $workspace, string $documentContextPath, array $dimensionValues = []): ?NodeInterface
     {
-        foreach ($this->groupChangesByDocument($workspace, $dimensionValues) as $siteChanges) {
-            foreach ($siteChanges->documents as $documentChanges) {
-                if ($documentChanges->document->getContextPath() === $documentContextPath) {
-                    return $documentChanges->document;
-                }
-            }
+        try {
+            $contextPath = NodePaths::explodeContextPath($documentContextPath);
+        } catch (\InvalidArgumentException) {
+            return null;
         }
+        $documentChanges = $this->documentChangesAtPath(
+            $workspace,
+            $contextPath['nodePath'],
+            $contextPath['dimensions'],
+            $dimensionValues,
+        );
 
-        return null;
+        return $documentChanges?->document;
     }
 
     /**
      * The unpublished nodes of a document - the changes the review shows for it.
+     *
+     * Only the changes below the document are looked at: the changes of the other documents
+     * of the workspace do not belong to it.
      *
      * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
      * @return list<NodeInterface>
      */
     public function getChangesOfDocument(Workspace $workspace, NodeInterface $document, array $dimensionValues = []): array
     {
-        foreach ($this->groupChangesByDocument($workspace, $dimensionValues) as $siteChanges) {
-            foreach ($siteChanges->documents as $documentChanges) {
-                if ($documentChanges->document->getContextPath() !== $document->getContextPath()) {
-                    continue;
-                }
+        $documentChanges = $this->documentChangesAtPath(
+            $workspace,
+            $document->getPath(),
+            $document->getDimensions(),
+            $dimensionValues,
+        );
 
-                return $documentChanges->changes;
+        return $documentChanges?->changes ?? [];
+    }
+
+    /**
+     * The changes of the document at the given path, whose variant fits the given dimensions.
+     *
+     * Only the changes below the document are looked at: the review of a single document
+     * does not need the changes of the other documents of the workspace.
+     *
+     * @param array<string, list<string>> $dimensions the dimensions of the variant that is meant
+     * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
+     */
+    private function documentChangesAtPath(
+        Workspace $workspace,
+        string $path,
+        array $dimensions,
+        array $dimensionValues,
+    ): ?DocumentChanges {
+        $documents = [];
+        foreach ($this->groupChangesByDocument($workspace, $dimensionValues, $path) as $siteChanges) {
+            foreach ($siteChanges->documents as $documentChanges) {
+                $documents[] = $documentChanges;
             }
         }
 
-        return [];
+        $bestMatch = null;
+        $bestScore = -1;
+        foreach ($documents as $documentChanges) {
+            $document = $documentChanges->document;
+            if ($document->getPath() !== $path) {
+                continue;
+            }
+            if (!$this->dimensionsFit($document->getDimensions(), $dimensions)) {
+                continue;
+            }
+            $score = $this->dimensionScore($document->getDimensions(), $dimensions);
+            if ($score <= $bestScore) {
+                continue;
+            }
+            $bestMatch = $documentChanges;
+            $bestScore = $score;
+        }
+
+        return $bestMatch;
+    }
+
+    /**
+     * Whether the dimensions of a node fit the dimensions that are asked for.
+     *
+     * A node that belongs to another variant of its document is not part of the review: the
+     * values of the node have to be among the values that are asked for.
+     *
+     * @param array<string, list<string>> $ownDimensions
+     * @param array<string, list<string>> $askedDimensions
+     */
+    private function dimensionsFit(array $ownDimensions, array $askedDimensions): bool
+    {
+        foreach ($ownDimensions as $dimensionName => $ownValues) {
+            $askedValues = $askedDimensions[$dimensionName] ?? [];
+            foreach ($ownValues as $ownValue) {
+                if (!in_array($ownValue, $askedValues, true)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * How well the dimensions of a node fit the dimensions that are asked for: the variant
+     * that the asked values name first is the one that is meant.
+     *
+     * @param array<string, list<string>> $ownDimensions
+     * @param array<string, list<string>> $askedDimensions
+     */
+    private function dimensionScore(array $ownDimensions, array $askedDimensions): int
+    {
+        $score = 0;
+        foreach ($askedDimensions as $dimensionName => $askedValues) {
+            if (($ownDimensions[$dimensionName][0] ?? null) === ($askedValues[0] ?? null)) {
+                $score++;
+            }
+        }
+
+        return $score;
     }
 
     /**
@@ -274,12 +367,7 @@ final class WorkspaceChangesService
      */
     public function findClosestDocument(NodeInterface $node): ?NodeInterface
     {
-        $flowQuery = new FlowQuery([$node]);
-        // closest() is a magic method of the flow query that resolves ClosestOperation
-        /** @phpstan-ignore method.notFound */
-        $document = $flowQuery->closest('[instanceof Neos.Neos:Document]')->get(0);
-
-        return $document instanceof NodeInterface ? $document : null;
+        return $this->nodeTreeService->closestDocument($node);
     }
 
     /**
@@ -363,7 +451,7 @@ final class WorkspaceChangesService
             if (!$this->nodeTreeService->isNewInBaseWorkspace($ancestor)) {
                 continue;
             }
-            if (!isset($changesByContextPath[$ancestor->getContextPath()])) {
+            if (!isset($changesByContextPath[$this->nodeTreeService->contextPathOf($ancestor)])) {
                 // The ancestor is not one of the changes of the document, so there is no
                 // checkbox that could be selected with the change.
                 continue;
@@ -379,11 +467,13 @@ final class WorkspaceChangesService
      * The unpublished nodes of a workspace, grouped by the document they belong to.
      *
      * @param array<string, list<string>> $dimensionValues the variants to show, empty for all
+     * @param string|null $documentPath the path of a document: only the changes of that
+     *                                  document and of the documents below it are grouped
      * @return array<string, SiteChanges>
      */
-    private function groupChangesByDocument(Workspace $workspace, array $dimensionValues = []): array
+    private function groupChangesByDocument(Workspace $workspace, array $dimensionValues = [], ?string $documentPath = null): array
     {
-        $cacheKey = $workspace->getName() . '|' . json_encode($dimensionValues);
+        $cacheKey = $workspace->getName() . '|' . json_encode($dimensionValues) . '|' . ($documentPath ?? '');
         if (isset($this->groupedChangesCache[$cacheKey])) {
             return $this->groupedChangesCache[$cacheKey];
         }
@@ -398,9 +488,12 @@ final class WorkspaceChangesService
 
         // The changes of every document, keyed by the context path of the document: the
         // variants of a document share their identifier.
-        /** @var array<string, array{document: NodeInterface, siteNodeName: string, changes: list<NodeInterface>}> $documents */
+        /** @var array<string, array{document: NodeInterface, siteNodeName: string, treeKey: list<string>, changes: list<NodeInterface>}> $documents */
         $documents = [];
         foreach ($this->publishingService->getUnpublishedNodes($workspace) as $node) {
+            if ($documentPath !== null && !$this->isInDocument($node->getPath(), $documentPath)) {
+                continue;
+            }
             $skipCollectionChanges = $node->getNodeType()->isOfType('Neos.Neos:ContentCollection')
                 && !$node->getNodeType()->isOfType('Neos.Neos:Content');
             if ($skipCollectionChanges) {
@@ -434,7 +527,7 @@ final class WorkspaceChangesService
             if (count($pathParts) <= 2) {
                 continue;
             }
-            $document = $this->findClosestDocument($node);
+            $document = $this->nodeTreeService->closestDocument($node);
             if ($document === null) {
                 continue;
             }
@@ -447,23 +540,20 @@ final class WorkspaceChangesService
                 $documents[$documentKey] = [
                     'document' => $document,
                     'siteNodeName' => $siteNodeName,
+                    // The key of the document in the tree is calculated once: the comparison of
+                    // two documents asks for the keys of both of them, again and again.
+                    'treeKey' => $this->nodeTreeService->treeKeyOf($document),
                     'changes' => [],
                 ];
             }
             $documents[$documentKey]['changes'][] = $node;
         }
 
-        // The documents of every site.
-        /** @var array<string, list<DocumentChanges>> $documentsOfSite */
+        // The documents of every site, in the order of the content tree.
+        /** @var array<string, list<array{document: NodeInterface, siteNodeName: string, treeKey: list<string>, changes: list<NodeInterface>}>> $documentsOfSite */
         $documentsOfSite = [];
         foreach ($documents as $documentData) {
-            $siteNodeName = $documentData['siteNodeName'];
-            $siteDocuments = $documentsOfSite[$siteNodeName] ?? [];
-            $siteDocuments[] = new DocumentChanges(
-                document: $documentData['document'],
-                changes: $documentData['changes'],
-            );
-            $documentsOfSite[$siteNodeName] = $siteDocuments;
+            $documentsOfSite[$documentData['siteNodeName']][] = $documentData;
         }
         foreach ($documentsOfSite as $siteNodeName => $siteDocuments) {
             // The documents in the order of the content tree, so that a document comes after
@@ -471,15 +561,26 @@ final class WorkspaceChangesService
             // documents of one variant are grouped below the document of that variant.
             usort(
                 $siteDocuments,
-                fn (DocumentChanges $left, DocumentChanges $right): int => $this->compareTreeKeys(
-                    $this->nodeTreeService->treeKeyOf($left->document),
-                    $this->nodeTreeService->treeKeyOf($right->document)
-                )
+                fn (array $left, array $right): int => $this->compareTreeKeys($left['treeKey'], $right['treeKey'])
             );
             $documentsOfSite[$siteNodeName] = $siteDocuments;
         }
 
-        $withoutDeletedContent = $this->withoutDeletedContent($this->groupBySite($documentsOfSite));
+        $grouped = [];
+        foreach ($documentsOfSite as $siteNodeName => $siteDocuments) {
+            $grouped[$siteNodeName] = new SiteChanges(
+                site: $siteNodeName === '' ? null : $this->siteRepository->findOneByNodeName($siteNodeName),
+                documents: array_map(
+                    fn (array $documentData): DocumentChanges => new DocumentChanges(
+                        document: $documentData['document'],
+                        changes: $documentData['changes'],
+                    ),
+                    $siteDocuments
+                ),
+            );
+        }
+
+        $withoutDeletedContent = $this->withoutDeletedContent($grouped);
 
         $this->groupedChangesCache[$cacheKey] = $withoutDeletedContent;
 
@@ -487,22 +588,11 @@ final class WorkspaceChangesService
     }
 
     /**
-     * The documents of every site, with the site they belong to.
-     *
-     * @param array<string, list<DocumentChanges>> $documentsOfSite
-     * @return array<string, SiteChanges>
+     * Whether a path is the path of a document or the path of something below it.
      */
-    private function groupBySite(array $documentsOfSite): array
+    private function isInDocument(string $path, string $documentPath): bool
     {
-        $grouped = [];
-        foreach ($documentsOfSite as $siteNodeName => $siteDocuments) {
-            $grouped[$siteNodeName] = new SiteChanges(
-                site: $siteNodeName === '' ? null : $this->siteRepository->findOneByNodeName($siteNodeName),
-                documents: $siteDocuments,
-            );
-        }
-
-        return $grouped;
+        return $path === $documentPath || str_starts_with($path, $documentPath . '/');
     }
 
     /**

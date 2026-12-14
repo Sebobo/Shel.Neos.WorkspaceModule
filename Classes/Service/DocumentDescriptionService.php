@@ -42,10 +42,10 @@ final class DocumentDescriptionService
     {
         $kind = $this->kindOfDocument($document, $changes);
         $baseContextPath = $this->nodeTreeService->contextPathInBaseWorkspace($document);
-        $previewUrl = $this->previewUriService->uriFor($document->getContextPath());
+        $previewUrl = $this->previewUriService->uriFor($this->nodeTreeService->contextPathOf($document));
 
         return new DocumentItem(
-            contextPath: $document->getContextPath(),
+            contextPath: $this->nodeTreeService->contextPathOf($document),
             label: $document->getLabel(),
             icon: $this->nodeLabelService->iconOf($document),
             dimensionLabel: implode(', ', $this->contentDimensionService->describeDimensions($document)),

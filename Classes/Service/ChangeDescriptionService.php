@@ -90,7 +90,7 @@ final class ChangeDescriptionService
         }
 
         return new ChangeItem(
-            contextPath: $node->getContextPath(),
+            contextPath: $this->nodeTreeService->contextPathOf($node),
             label: $node->getLabel(),
             icon: $this->nodeLabelService->iconOf($node),
             nodeTypeLabel: $this->nodeLabelService->nodeTypeLabel($node),

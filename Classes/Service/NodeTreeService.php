@@ -15,6 +15,7 @@ namespace Shel\Neos\WorkspaceModule\Service;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Repository\NodeDataRepository;
 use Neos\ContentRepository\Domain\Service\Context;
+use Neos\ContentRepository\Domain\Utility\NodePaths;
 use Neos\Flow\Annotations as Flow;
 use Neos\Neos\Domain\Repository\SiteRepository;
 use Neos\Neos\Domain\Service\ContentContextFactory;
@@ -47,12 +48,80 @@ final class NodeTreeService
      */
     private array $ancestorCache = [];
 
+    /**
+     * The site node names that exist, cached for the lifetime of the request.
+     *
+     * The site of a document is asked for for every document of the review and for every
+     * ancestor of it - and every question is a question to the database.
+     *
+     * @var array<string, bool>
+     */
+    private array $siteNodeNameCache = [];
+
+    /**
+     * The documents a document sits below, cached for the lifetime of the request.
+     *
+     * @var array<string, list<NodeInterface>>
+     */
+    private array $documentAncestorsCache = [];
+
+    /**
+     * The document a node belongs to, cached for the lifetime of the request.
+     *
+     * @var array<string, NodeInterface|null>
+     */
+    private array $closestDocumentCache = [];
+
     public function __construct(
         private readonly ContentContextFactory $contextFactory,
         private readonly NodeDataRepository $nodeDataRepository,
         private readonly PublishingService $publishingService,
         private readonly SiteRepository $siteRepository,
     ) {
+    }
+
+    /**
+     * The document a node belongs to, which is the closest document above it.
+     *
+     * The parents of a node are looked up by their path: the path of a node is known even
+     * when the node itself is gone, and the chain of the parents is the same for every node
+     * that sits at the same path - so it is walked once for all of them.
+     */
+    public function closestDocument(NodeInterface $node): ?NodeInterface
+    {
+        $cacheKey = $node->getContext()->getWorkspaceName() . '|' . $node->getPath() . '|'
+            . json_encode($node->getDimensions());
+        if (array_key_exists($cacheKey, $this->closestDocumentCache)) {
+            return $this->closestDocumentCache[$cacheKey];
+        }
+
+        $document = $this->walkUpToDocument($node);
+        $this->closestDocumentCache[$cacheKey] = $document;
+
+        return $document;
+    }
+
+    /**
+     * The chain of the parents of a node, up to the document it belongs to.
+     */
+    private function walkUpToDocument(NodeInterface $node): ?NodeInterface
+    {
+        $current = $node;
+        while (true) {
+            if ($current->getNodeType()->isOfType('Neos.Neos:Document')) {
+                return $current;
+            }
+            $parentPath = $current->getParentPath();
+            if ($parentPath === '' || $parentPath === '/') {
+                return null;
+            }
+            $parent = $this->nodeAtPath($parentPath, $node->getContext());
+            if (!$parent instanceof NodeInterface) {
+                // The parent does not exist (any more) - the chain ends here.
+                return null;
+            }
+            $current = $parent;
+        }
     }
 
     /**
@@ -64,6 +133,11 @@ final class NodeTreeService
     {
         if ($document->isRemoved()) {
             return [];
+        }
+
+        $cacheKey = $document->getContextPath();
+        if (array_key_exists($cacheKey, $this->documentAncestorsCache)) {
+            return $this->documentAncestorsCache[$cacheKey];
         }
 
         $sitePath = '/sites/' . $this->siteNodeNameOf($document);
@@ -78,6 +152,8 @@ final class NodeTreeService
             /** @var NodeInterface|null $parent */
             $parent = $parent->getParent();
         }
+
+        $this->documentAncestorsCache[$cacheKey] = $ancestors;
 
         return $ancestors;
     }
@@ -110,6 +186,9 @@ final class NodeTreeService
      * The dimension values of the context of a node are the values of the preset it was
      * read with - the chain of the fallback - and not the values of the node itself. The
      * values of the node are the ones that tell its variants apart.
+     *
+     * This is what tells two nodes apart that sit at the same path: the context path of a
+     * node depends on the context it was read with, this key does not.
      */
     private function variantKeyOf(NodeInterface $node): string
     {
@@ -198,7 +277,10 @@ final class NodeTreeService
             return '';
         }
         $siteNodeName = $pathParts[2];
-        if ($this->siteRepository->findOneByNodeName($siteNodeName) === null) {
+        if (!array_key_exists($siteNodeName, $this->siteNodeNameCache)) {
+            $this->siteNodeNameCache[$siteNodeName] = $this->siteRepository->findOneByNodeName($siteNodeName) !== null;
+        }
+        if (!$this->siteNodeNameCache[$siteNodeName]) {
             return '';
         }
 
@@ -301,6 +383,24 @@ final class NodeTreeService
     }
 
     /**
+     * The context path of a node, with the dimension values of its own variant.
+     *
+     * The context path of a node depends on the context it was read with: the values of the
+     * context are the values of the preset, with the chain of its fallback. The values of
+     * the node itself are the ones that tell its variants apart - so they are the ones that
+     * belong into the context path of the review: a context path names one variant of a
+     * document, not a whole chain of them.
+     */
+    public function contextPathOf(NodeInterface $node): string
+    {
+        return NodePaths::generateContextPath(
+            $node->getPath(),
+            $node->getContext()->getWorkspaceName(),
+            $node->getDimensions(),
+        );
+    }
+
+    /**
      * The context path of a node in the workspace the workspace of the node is based on.
      *
      * The path of a node can be different in the base workspace - a node that was moved has
@@ -311,7 +411,9 @@ final class NodeTreeService
      */
     public function contextPathInBaseWorkspace(NodeInterface $node): string
     {
-        return $this->baseNode($node)?->getContextPath() ?? '';
+        $baseNode = $this->baseNode($node);
+
+        return $baseNode instanceof NodeInterface ? $this->contextPathOf($baseNode) : '';
     }
 
     /**
@@ -373,5 +475,8 @@ final class NodeTreeService
     {
         $this->baseNodeCache = [];
         $this->ancestorCache = [];
+        $this->siteNodeNameCache = [];
+        $this->documentAncestorsCache = [];
+        $this->closestDocumentCache = [];
     }
 }

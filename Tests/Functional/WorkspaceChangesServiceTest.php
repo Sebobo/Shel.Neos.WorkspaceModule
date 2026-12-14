@@ -243,6 +243,71 @@ class WorkspaceChangesServiceTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function theChangesOfADocumentAreTheChangesBelowIt(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+        $home->setProperty('title', 'A new title');
+
+        // The change of another document does not belong to the home page.
+        $aboutUs = $this->nodeInTestWorkspace($this->sitePath('/about-us'));
+        self::assertInstanceOf(NodeInterface::class, $aboutUs);
+        $aboutUs->setProperty('title', 'Another new title');
+
+        $this->persistenceManager->persistAll();
+        $this->workspaceChangesService->clearCache();
+
+        $changes = $this->workspaceChangesService->getChangesForDocument($this->testWorkspace(), $home);
+
+        self::assertCount(1, $changes);
+        self::assertSame('A new title', $changes->items[0]->label);
+    }
+
+    #[Test]
+    public function theVariantsOfADocumentAreToldApart(): void
+    {
+        $variantContext = $this->contextOfASecondVariant();
+        if ($variantContext === null) {
+            self::markTestSkipped('The installation has no dimension with a second value.');
+        }
+
+        // The home page is changed in the variant of the installation and in a second one.
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+        $home->setProperty('title', 'A new title');
+
+        $liveHome = $this->nodeInLiveWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $liveHome);
+        $variantHome = $liveHome->createVariantForContext($variantContext);
+        $variantHome->setProperty('title', 'Another new title');
+
+        $this->persistenceManager->persistAll();
+        $this->workspaceChangesService->clearCache();
+
+        $documents = $this->workspaceChangesService->getDocumentsWithChanges($this->testWorkspace());
+        $site = array_values($documents)[0];
+        $documentsOfSite = $site['documents'];
+
+        // Both variants of the home page are in the list, each with its own context path.
+        self::assertCount(2, $documentsOfSite);
+        self::assertNotSame($documentsOfSite[0]->contextPath, $documentsOfSite[1]->contextPath);
+
+        // The context path of a variant finds the document of that variant - and the changes
+        // that belong to it.
+        foreach ($documentsOfSite as $document) {
+            $found = $this->workspaceChangesService->findDocumentInChanges(
+                $this->testWorkspace(),
+                $document->contextPath,
+            );
+            self::assertInstanceOf(NodeInterface::class, $found);
+
+            $changes = $this->workspaceChangesService->getChangesForDocument($this->testWorkspace(), $found);
+            self::assertCount(1, $changes);
+            self::assertSame($document->label, $changes->items[0]->label);
+        }
+    }
+
+    #[Test]
     public function theNumberOfTheChangesIsCountedByTheirKind(): void
     {
         $home = $this->nodeInTestWorkspace($this->sitePath('/home'));

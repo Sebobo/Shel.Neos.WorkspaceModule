@@ -748,7 +748,9 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
             'selectedWorkspaceName' => $workspace->getName(),
             // The list of the documents does not travel with this answer: opening a document
             // changes nothing, and the list is the expensive part of the answer.
-            'selectedDocument' => $document,
+            'selectedDocument' => $documentNode === null
+                ? $document
+                : $this->nodeTreeService->contextPathOf($documentNode),
             'changes' => $changes,
             'document' => $documentItem,
             'baseWorkspaceLabel' => $this->baseWorkspaceLabel($workspace),
@@ -1013,7 +1015,9 @@ class WorkspacesController extends \Neos\Neos\Controller\Module\Management\Works
             'selectedWorkspace' => $workspace,
             'selectedWorkspaceName' => $workspace->getName(),
             'sites' => $this->workspaceChangesService->getDocumentsWithChanges($workspace, $dimensionValues),
-            'selectedDocument' => $document?->getContextPath() ?? '',
+            'selectedDocument' => $document === null
+                ? ''
+                : $this->nodeTreeService->contextPathOf($document),
             'changes' => $changes,
             'document' => $documentItem,
             'baseWorkspaceLabel' => $this->baseWorkspaceLabel($workspace),

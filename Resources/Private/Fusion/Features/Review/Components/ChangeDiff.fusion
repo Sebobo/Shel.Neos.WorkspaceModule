@@ -85,7 +85,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeDiff) < prototype(Neos.Fusio
             </tr>
             <tr @if.isAsset={props.type == 'asset'}>
                 <td class="diff-property-content-left">
-                    <Neos.Fusion:Link.Resource @if.hasOriginal={props.changes.original && props.changes.original.resource} class="resource-link" href.path={props.changes.original.resource}>
+                    <Neos.Fusion:Link.Resource @if.hasOriginal={props.changes.original && props.changes.original.resource} class="resource-link" href.resource={props.changes.original.resource}>
                         {props.changes.original.resource.filename}
                     </Neos.Fusion:Link.Resource>
                     <span @if.hasNoOriginal={props.changes.original == null} class="neos-content-diff-no-value">
@@ -93,7 +93,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeDiff) < prototype(Neos.Fusio
                     </span>
                 </td>
                 <td class="diff-property-content-right">
-                    <Neos.Fusion:Link.Resource @if.hasChanged={props.changes.changed && props.changes.changed.resource} class="resource-link" href.path={props.changes.changed.resource}>
+                    <Neos.Fusion:Link.Resource @if.hasChanged={props.changes.changed && props.changes.changed.resource} class="resource-link" href.resource={props.changes.changed.resource}>
                         {props.changes.changed.resource.filename}
                     </Neos.Fusion:Link.Resource>
                     <span @if.hasNoChanged={props.changes.changed == null} class="neos-content-diff-no-value">

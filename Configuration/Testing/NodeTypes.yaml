@@ -24,6 +24,8 @@
       type: 'Shel\Neos\WorkspaceModule\Tests\Fixtures\Domain\Model\PostalAddresses'
     featured:
       type: boolean
+    asset:
+      type: 'Neos\Media\Domain\Model\Asset'
     color:
       type: string
       ui:

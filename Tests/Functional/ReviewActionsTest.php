@@ -7,9 +7,12 @@ use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\ContentRepository\Domain\Repository\NodeDataRepository;
 use Neos\Flow\I18n\Translator;
+use Neos\Flow\ResourceManagement\ResourceManager;
 use Neos\Flow\Security\Account;
 use Neos\Flow\Security\AccountRepository;
 use Neos\Flow\Security\Context;
+use Neos\Media\Domain\Model\Asset;
+use Neos\Media\Domain\Repository\AssetRepository;
 use Neos\Neos\Domain\Model\Domain;
 use Neos\Neos\Domain\Repository\DomainRepository;
 use Neos\Neos\Utility\User as UserUtility;
@@ -37,6 +40,8 @@ class ReviewActionsTest extends WorkspaceTestCase
 
     private WorkspaceChangesService $workspaceChangesService;
     private NodeDataRepository $nodeDataRepository;
+    private ResourceManager $resourceManager;
+    private AssetRepository $assetRepository;
 
     /**
      * The identifier of the session of the browser.
@@ -58,6 +63,8 @@ class ReviewActionsTest extends WorkspaceTestCase
         parent::setUp();
         $this->workspaceChangesService = $this->getObject(WorkspaceChangesService::class);
         $this->nodeDataRepository = $this->getObject(NodeDataRepository::class);
+        $this->resourceManager = $this->getObject(ResourceManager::class);
+        $this->assetRepository = $this->getObject(AssetRepository::class);
         // The answers of the module are fragments - a redirect would hide them.
         $this->browser->setFollowRedirects(false);
     }
@@ -212,6 +219,24 @@ class ReviewActionsTest extends WorkspaceTestCase
             'title="' . $this->titleOfTheButton('review.discardAllTitle', ['test']) . '"',
             $body
         );
+    }
+
+    #[Test]
+    public function aChangedAssetIsShownWithALinkToTheFile(): void
+    {
+        $this->openReview();
+        $shop = $this->nodeInTestWorkspace($this->sitePath('/shop'));
+        self::assertInstanceOf(NodeInterface::class, $shop);
+        $shop->setProperty('asset', $this->createAsset());
+        $this->persistenceManager->persistAll();
+        $this->refreshTheContent();
+
+        $response = $this->request('documentChanges', ['document' => $this->documentInTheReview('/shop')]);
+
+        // The link to the file of the asset is built with the resource of the asset - a path
+        // would be a string and the resource is an object.
+        self::assertSame(200, $response->getStatusCode(), $this->answerOf($response));
+        self::assertStringContainsString('example.txt', (string)$response->getBody());
     }
 
     #[Test]
@@ -621,6 +646,20 @@ class ReviewActionsTest extends WorkspaceTestCase
         $this->persistenceManager->persistAll();
 
         return $home;
+    }
+
+    /**
+     * A file of the media collection, as the change of an asset property holds it.
+     */
+    private function createAsset(): Asset
+    {
+        $resource = $this->resourceManager->importResource(__DIR__ . '/../Fixtures/Resources/example.txt');
+        $asset = new Asset($resource);
+        $asset->setTitle('A file');
+        $this->assetRepository->add($asset);
+        $this->persistenceManager->persistAll();
+
+        return $asset;
     }
 
     /**

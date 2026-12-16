@@ -550,8 +550,8 @@ final class WorkspaceChangesService
             return $this->groupedChangesCache[$cacheKey];
         }
 
-        // The changes of every document, keyed by the context path of the document: the
-        // variants of a document share their identifier.
+        // The changes of every document, keyed by the document itself: the variants of a
+        // document share their identifier, but not their dimension values.
         /** @var array<string, array{document: NodeInterface, siteNodeName: string, treeKey: list<string>, changes: list<NodeInterface>}> $documents */
         $documents = [];
         foreach ($this->unpublishedNodes($workspace, $dimensionValues, $documentPath) as $node) {
@@ -563,7 +563,12 @@ final class WorkspaceChangesService
             // document that belongs to no site - which is what a test run that creates pages
             // without a site leaves behind - belongs to none.
             $siteNodeName = $this->nodeTreeService->siteNodeNameOf($document);
-            $documentKey = (string)$document->getContextPath();
+            // The key is the context path of the variant of the document itself - the same
+            // that the list of the documents knows it by. The context path of the context the
+            // document was read with is not the same: a change in a variant that has no
+            // document of its own falls back to the document of another variant, and that
+            // document would be in the list twice.
+            $documentKey = $this->nodeTreeService->contextPathOf($document);
             if (!isset($documents[$documentKey])) {
                 $documents[$documentKey] = [
                     'document' => $document,

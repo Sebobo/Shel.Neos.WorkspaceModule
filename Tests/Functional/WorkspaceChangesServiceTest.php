@@ -214,6 +214,43 @@ class WorkspaceChangesServiceTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function aDocumentIsOnlyOnceInTheListOfTheDocuments(): void
+    {
+        $variantContext = $this->contextOfASecondVariant();
+        if ($variantContext === null) {
+            self::markTestSkipped('The installation has no dimension with a second value.');
+        }
+
+        // The home page is changed in the variant of the installation, its content is changed
+        // in another one. The other variant has no document of its own - the list of the
+        // documents must show the home page once, not twice.
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+        $home->setProperty('title', 'A new title');
+
+        $text = $home->getNode('main');
+        self::assertInstanceOf(NodeInterface::class, $text);
+        $textOfTheVariant = $text->getNode('text');
+        self::assertInstanceOf(NodeInterface::class, $textOfTheVariant);
+        $variantText = $textOfTheVariant->createVariantForContext($variantContext);
+        $variantText->setProperty('text', 'Another text');
+
+        $this->persistenceManager->persistAll();
+        $this->workspaceChangesService->clearCache();
+
+        $documents = $this->workspaceChangesService->getDocumentsWithChanges($this->testWorkspace());
+        $site = array_values($documents)[0];
+        $contextPaths = array_column($site['documents'], 'contextPath');
+
+        self::assertSame(
+            count($contextPaths),
+            count(array_unique($contextPaths)),
+            'every document is in the list once'
+        );
+        self::assertCount(1, $site['documents']);
+    }
+
+    #[Test]
     public function theDocumentsOfAVariantAreGroupedBelowTheDocumentOfThatVariant(): void
     {
         $variantContext = $this->contextOfASecondVariant();

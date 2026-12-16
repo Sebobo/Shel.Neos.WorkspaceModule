@@ -135,14 +135,13 @@
      * The list of documents scrolls, the header of the tree does not - so that the button
      * that loads the tree again and the indicator stay in sight.
      *
-     * The list is a grid with a single column that is as wide as its widest entry: every row
-     * is as wide as the longest one, so that the lines between them all reach the right of
-     * the list - even when it is scrolled to the side.
+     * The list is a grid with a single column that is as wide as the list itself: every row
+     * is as wide as the list, so that the lines between them all reach the right of the list
+     * and the long labels are cropped - the variant of a document stays visible.
      */
     .workspace-review-document-list {
         display: grid;
-        /* the column is as wide as the list, and wider when a document needs the space */
-        grid-template-columns: minmax(100%, max-content);
+        grid-template-columns: 100%;
         max-height: calc(100vh - 304px);
         overflow: auto;
     }
@@ -154,7 +153,10 @@
 
     .workspace-review-document {
         display: block;
-        width: 100%;
+        /* the button fills the room that the checkbox and the indentation leave - the width of
+           the list would push the variant of the document out of it */
+        flex: 1 1 auto;
+        min-width: 0;
         /* the entry is a button, and a button is not measured by its border box by default -
            the padding would push it over the width of the sidebar and raise a scrollbar */
         box-sizing: border-box;

@@ -35,8 +35,6 @@ const Footer: React.FC = () => {
         );
     }, [workspaces]);
 
-    console.debug('userCanCreateWorkspaces', userCanCreateWorkspaces);
-
     return (
         <div className="neos-footer">
             {userCanCreateWorkspaces && (

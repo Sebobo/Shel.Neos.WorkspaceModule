@@ -13,8 +13,6 @@ declare(strict_types=1);
 namespace Shel\Neos\WorkspaceModule\Tests\Functional;
 
 use Neos\ContentRepository\Domain\Model\NodeInterface;
-use Neos\ContentRepository\Domain\Service\ContentDimensionPresetSourceInterface;
-use Neos\ContentRepository\Domain\Service\Context;
 use PHPUnit\Framework\Attributes\Test;
 use Shel\Neos\WorkspaceModule\Service\WorkspaceChangesService;
 
@@ -332,50 +330,5 @@ class WorkspaceChangesServiceTest extends WorkspaceTestCase
         // The page that was removed and the text below it are two changes.
         self::assertSame(2, $pendingChanges->removed);
         self::assertSame(4, $pendingChanges->total);
-    }
-
-    /**
-     * The context of a variant of the content - the variant of the test workspace that is
-     * not the one the content is read with by default.
-     *
-     * Null when the installation has no dimension with a second value.
-     */
-    private function contextOfASecondVariant(): ?Context
-    {
-        $presetSource = $this->getObject(ContentDimensionPresetSourceInterface::class);
-        foreach ($presetSource->getAllPresets() as $dimensionName => $dimensionConfiguration) {
-            $values = [];
-            foreach ((array)($dimensionConfiguration['presets'] ?? []) as $presetConfiguration) {
-                foreach ((array)($presetConfiguration['values'] ?? []) as $value) {
-                    $values[(string)$value] = true;
-                }
-            }
-            $values = array_keys($values);
-            if (count($values) < 2) {
-                continue;
-            }
-
-            // The variant the content is in by default is the one of the home page.
-            $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
-            self::assertInstanceOf(NodeInterface::class, $home);
-            $defaultValues = $home->getDimensions()[(string)$dimensionName] ?? [];
-            $secondValue = null;
-            foreach ($values as $value) {
-                if (!in_array($value, (array)$defaultValues, true)) {
-                    $secondValue = $value;
-                    break;
-                }
-            }
-            if ($secondValue === null) {
-                continue;
-            }
-
-            return $this->contextFactory->create([
-                'workspaceName' => 'test',
-                'dimensions' => [(string)$dimensionName => [$secondValue]],
-            ]);
-        }
-
-        return null;
     }
 }

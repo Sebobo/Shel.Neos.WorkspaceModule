@@ -189,9 +189,35 @@ final class ContentDimensionService
         /** @var array<string, mixed>|null $preset */
         $preset = $this->contentDimensionPresetSource->findPresetByDimensionValues($dimensionName, [$dimensionValue]);
         if ($preset === null) {
+            $preset = $this->presetOfValue($dimensionName, $dimensionValue);
+        }
+        if ($preset === null) {
             return $dimensionValue;
         }
 
         return $this->nodeLabelService->translateLabel((string)($preset['label'] ?? $dimensionValue));
+    }
+
+    /**
+     * The preset a dimension value belongs to.
+     *
+     * A preset with a fallback chain holds more than one value, and the core only finds it
+     * when the values of the preset are exactly the ones that are asked for. The value of
+     * such a preset - the first one of the chain - is only found by looking at the values of
+     * the presets.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function presetOfValue(string $dimensionName, string $dimensionValue): ?array
+    {
+        $presets = $this->contentDimensionPresetSource->getAllPresets()[$dimensionName]['presets'] ?? [];
+        foreach ($presets as $preset) {
+            $values = (array)($preset['values'] ?? []);
+            if (in_array($dimensionValue, $values, true)) {
+                return $preset;
+            }
+        }
+
+        return null;
     }
 }

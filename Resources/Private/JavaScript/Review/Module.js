@@ -5,6 +5,7 @@ import { setupDocumentNavigation } from './Navigation.js';
 import { setupNotifications } from './Notifications.js';
 import { repositionOpenPopups, setupPopovers } from './Popups.js';
 import { closePreview, openPreview, setupPreviewScrollSync, togglePreviewScrollSync } from './Preview.js';
+import { applySort, setupSortSwitchers } from './Sort.js';
 import {
     applyChangesOfOpenDocument,
     clearSelection,
@@ -33,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupNotifications();
     setupDocumentNavigation();
+    setupSortSwitchers();
 
     /**
      * Brings the selection into the page: the checkboxes of the document list, the checkboxes
@@ -163,9 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
     htmx.on('htmx:afterSwap', () => {
         setupPopovers();
         updateSelection();
+        applySort();
     });
 
     setupPopovers();
     setupPreviewScrollSync();
     updateSelection();
+    applySort();
 });

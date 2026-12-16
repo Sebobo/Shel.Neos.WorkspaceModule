@@ -100,12 +100,32 @@
         }
     }
 
+    /*
+     * The date of the change and the one who made it. They stand next to each other: the
+     * author is the one who tells the reviewer whether the change is worth looking at.
+     */
     .neos-content-change-date {
+        display: flex;
         flex: 0 0 auto;
+        align-items: center;
+        gap: var(--spacing-Half);
         padding: var(--review-padding) var(--spacing-Half);
         color: var(--review-text-faint);
         font-size: var(--fontSize-Small);
         white-space: nowrap;
+    }
+
+    .neos-content-change-author {
+        display: flex;
+        align-items: center;
+        gap: 0.5ch;
+        max-width: 200px;
+        color: var(--review-text-muted);
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
     }
 
     .neos-content-change-node-type {
@@ -299,7 +319,6 @@
     }
 
     .neos-content-change-document-header > .workspace-review-open {
-        align-self: flex-start;
         margin-left: 0;
         color: var(--review-text-muted);
         /* a button centres its icon, a link does not - the quicklink has to do it by itself,

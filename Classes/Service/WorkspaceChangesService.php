@@ -52,6 +52,7 @@ final class WorkspaceChangesService
         private readonly ChangeDescriptionService $changeDescriptionService,
         private readonly DocumentDescriptionService $documentDescriptionService,
         private readonly RelativeDateService $relativeDateService,
+        private readonly ChangeAuthorService $changeAuthorService,
     ) {
     }
 
@@ -130,8 +131,9 @@ final class WorkspaceChangesService
             level: $level,
             parent: $nearestListedAncestor,
             parentIsInList: $parentIsInList,
-            breadcrumb: $description->breadcrumb,
+            breadcrumb: $this->documentDescriptionService->missingAncestors($document, $listedDocuments),
             baseContextPath: $description->baseContextPath,
+            lastChangeTimestamp: $description->lastChangeTimestamp,
         );
     }
 
@@ -175,8 +177,10 @@ final class WorkspaceChangesService
         });
 
         $described = [];
+        $authors = $this->changeAuthorService->authorsOf($changes);
         foreach ($entries as $entry) {
-            $change = $this->changeDescriptionService->describeChange($entry['change'], $entry['ancestors']);
+            $author = $authors[$entry['change']->getIdentifier()] ?? null;
+            $change = $this->changeDescriptionService->describeChange($entry['change'], $entry['ancestors'], $author);
             $requiredParent = $entry['requiredParent'];
             $described[] = new ChangeItem(
                 contextPath: $change->contextPath,
@@ -185,7 +189,9 @@ final class WorkspaceChangesService
                 nodeTypeLabel: $change->nodeTypeLabel,
                 type: $change->type,
                 lastModificationDateTime: $change->lastModificationDateTime,
+                lastModificationTimestamp: $change->lastModificationTimestamp,
                 relativeDateTimeLabel: $this->relativeDateService->label($change->lastModificationDateTime),
+                author: $change->author,
                 contentChanges: $change->contentChanges,
                 requiredParents: $requiredParent instanceof NodeInterface
                     ? [$this->nodeTreeService->contextPathOf($requiredParent)]

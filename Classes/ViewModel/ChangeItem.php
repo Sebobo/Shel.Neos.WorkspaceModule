@@ -28,6 +28,8 @@ final readonly class ChangeItem
      * @param string|null $movedFrom the breadcrumb of the containers the change was moved from, when its parent changed
      * @param string|null $previousLabel the label the change had before it was moved or renamed, when it differs
      * @param string|null $previousName the node name the change had before it was renamed, when it differs
+     * @param int|null $lastModificationTimestamp the time of the last modification, as a timestamp - the sort key of the change
+     * @param string|null $author the one who changed the node last, if it is known
      */
     public function __construct(
         public string $contextPath,
@@ -36,7 +38,9 @@ final readonly class ChangeItem
         public string $nodeTypeLabel,
         public string $type,
         public ?\DateTimeInterface $lastModificationDateTime,
+        public ?int $lastModificationTimestamp,
         public ?string $relativeDateTimeLabel,
+        public ?string $author,
         public ContentChangeItems $contentChanges,
         public array $requiredParents,
         public array $ancestors,

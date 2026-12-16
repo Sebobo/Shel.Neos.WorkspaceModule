@@ -50,6 +50,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeCard) < prototype(Neos.Fusio
         <div
             class={'neos-content-change ' + private.legendClasses[props.change.type]}
             data-nodepath={props.change.contextPath}
+            data-timestamp={props.change.lastModificationTimestamp}
         >
             <div @if.hasAncestors={props.change.ancestors != []} class="workspace-review-change-context">
                 <Neos.Fusion:Loop items={props.change.ancestors} itemName="ancestor">
@@ -119,12 +120,23 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeCard) < prototype(Neos.Fusio
                     </tr>
                 </table>
             </div>
-            <div
-                class="neos-content-change-date"
-                title={Date.formatCldrDateTime(props.change.lastModificationDateTime, "long")}
-                data-neos-toggle="tooltip"
-            >
-                {props.change.relativeDateTimeLabel || Date.formatCldrDateTime(props.change.lastModificationDateTime, 'short')}
+            <div class="neos-content-change-date">
+                <span
+                    @if.hasAuthor={props.change.author != null}
+                    class="neos-content-change-author"
+                    title={private.i18n.id('review.changeBy').arguments([props.change.author]).translate()}
+                    data-neos-toggle="tooltip"
+                >
+                    <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-user"/>
+                    <span>{props.change.author}</span>
+                </span>
+                <span
+                    class="neos-content-change-date-time"
+                    title={Date.formatCldrDateTime(props.change.lastModificationDateTime, "long")}
+                    data-neos-toggle="tooltip"
+                >
+                    {props.change.relativeDateTimeLabel || Date.formatCldrDateTime(props.change.lastModificationDateTime, 'short')}
+                </span>
             </div>
             <div class="neos-content-change-actions">
                 <Shel.Neos.WorkspaceModule:Component.Button

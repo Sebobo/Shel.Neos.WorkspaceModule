@@ -255,6 +255,29 @@ class ReviewActionsTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function theReviewOffersTheOrderOfTheDocumentsAndOfTheirChanges(): void
+    {
+        $this->openReview();
+        $this->changeTheTitleOfTheHomePage('A new title');
+        $this->refreshTheContent();
+
+        // The order is chosen in the header of the review.
+        $review = (string)$this->request('show')->getBody();
+        self::assertStringContainsString('data-role="sort-switcher"', $review);
+        self::assertStringContainsString('data-sort-mode="date"', $review);
+
+        // The list of the documents can be ordered by the date of the changes.
+        $tree = (string)$this->request('documentTree')->getBody();
+        self::assertMatchesRegularExpression('/data-timestamp="\d+"/', $tree);
+
+        // The changes of the document can be ordered by the date as well.
+        $changes = (string)$this->request('documentChanges', [
+            'document' => $this->documentInTheReview('/home'),
+        ])->getBody();
+        self::assertMatchesRegularExpression('/data-timestamp="\d+"/', $changes);
+    }
+
+    #[Test]
     public function theTitleOfTheButtonNamesTheWorkspaceTheChangesGoTo(): void
     {
         $this->openReview();

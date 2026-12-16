@@ -92,6 +92,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.DocumentTree) < prototype(Neos.Fus
                                 data-counts-new={document.pendingChanges.new + ''}
                                 data-counts-changed={document.pendingChanges.changed + ''}
                                 data-counts-removed={document.pendingChanges.removed + ''}
+                                data-timestamp={document.lastChangeTimestamp}
                                 data-hint-changes={private.i18n.id('review.hintChanges').quantity(2).arguments(['{0}']).translate()}
                                 data-hint-changes-one={private.i18n.id('review.hintChanges').quantity(1).arguments(['{0}']).translate()}
                                 data-hint-new={private.i18n.id('review.hintNew').arguments(['{0}']).translate()}

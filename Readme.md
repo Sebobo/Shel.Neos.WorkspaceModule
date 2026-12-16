@@ -62,6 +62,12 @@ Discarding a change never leaves its children behind: a node that was created in
 is removed together with the subtree below it, so that no child is left below a parent that
 does not exist anymore.
 
+The documents and their changes can be ordered by the position they have in the content tree
+or by the date of their changes, the newest one first. The order is a setting of the browser:
+it is kept in the local storage, so that it is the same the next time the review is opened.
+The author of a change is shown next to its date - as far as the log of content events of Neos
+knows it, which is an optional feature of Neos.
+
 ![Review changes](Documentation/ReviewChanges.png)
 
 ## The structure of the code
@@ -108,6 +114,12 @@ Then apply database migrations
   * New workspace will be created as public (internal) by default
   * Configurable workspace title validation
   * Select users to share a private workspace with
+* The review of a workspace
+  * Orders the documents and their changes by the position in the content tree or by the date
+    of the changes, the newest one first
+  * The order is kept in the local storage of the browser
+  * Shows the author of a change next to its date, as far as the log of content events of
+    Neos knows it
 
 ## License
 

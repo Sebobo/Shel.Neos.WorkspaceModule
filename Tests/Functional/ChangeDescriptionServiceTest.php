@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Shel\Neos\WorkspaceModule\Tests\Functional;
 
+use Neos\ContentRepository\Domain\Model\Node;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\Flow\I18n\Translator;
 use PHPUnit\Framework\Attributes\Test;
@@ -47,6 +48,45 @@ class ChangeDescriptionServiceTest extends WorkspaceTestCase
         self::assertSame('changed', $change->type);
         self::assertSame('A new title', $change->label);
         self::assertSame('Document', $change->nodeTypeLabel);
+    }
+
+    #[Test]
+    public function aChangeKnowsTheTimeOfItsLastModification(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(Node::class, $home);
+        $home->setProperty('title', 'A new title');
+        $this->persistenceManager->persistAll();
+
+        $change = $this->changeDescriptionService->describeChange($home);
+
+        // The key the changes are sorted by is the time of their last modification.
+        self::assertSame(
+            $home->getLastModificationDateTime()->getTimestamp(),
+            $change->lastModificationTimestamp
+        );
+    }
+
+    #[Test]
+    public function aChangeHasNoAuthorIfNobodyIsKnown(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+
+        $change = $this->changeDescriptionService->describeChange($home);
+
+        self::assertNull($change->author);
+    }
+
+    #[Test]
+    public function aChangeHasTheAuthorThatIsGiven(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+
+        $change = $this->changeDescriptionService->describeChange($home, [], 'Max Mustermann');
+
+        self::assertSame('Max Mustermann', $change->author);
     }
 
     #[Test]

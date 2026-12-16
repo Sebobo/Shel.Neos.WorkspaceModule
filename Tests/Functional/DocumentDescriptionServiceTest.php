@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Shel\Neos\WorkspaceModule\Tests\Functional;
 
+use Neos\ContentRepository\Domain\Model\Node;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\Neos\Domain\Model\Domain;
 use PHPUnit\Framework\Attributes\Test;
@@ -233,5 +234,37 @@ class DocumentDescriptionServiceTest extends WorkspaceTestCase
         self::assertSame(0, $document->level);
         self::assertNull($document->parent);
         self::assertFalse($document->parentIsInList);
+    }
+
+    #[Test]
+    public function aDocumentKnowsTheTimeOfItsNewestChange(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(Node::class, $home);
+        $text = $this->nodeInTestWorkspace($this->sitePath('/home/main/text'));
+        self::assertInstanceOf(NodeInterface::class, $text);
+        $home->setProperty('title', 'A new title');
+        $text->setProperty('text', 'A new text');
+        $this->persistenceManager->persistAll();
+
+        $document = $this->documentDescriptionService->describeDocument($home, [$home, $text]);
+
+        // The key the documents are sorted by is the time of the newest change of them.
+        self::assertNotNull($document->lastChangeTimestamp);
+        self::assertGreaterThanOrEqual(
+            $home->getLastModificationDateTime()->getTimestamp(),
+            $document->lastChangeTimestamp
+        );
+    }
+
+    #[Test]
+    public function aDocumentWithoutChangesHasNoTime(): void
+    {
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+
+        $document = $this->documentDescriptionService->describeDocument($home);
+
+        self::assertNull($document->lastChangeTimestamp);
     }
 }

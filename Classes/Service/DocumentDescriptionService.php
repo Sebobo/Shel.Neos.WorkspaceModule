@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Shel\Neos\WorkspaceModule\Service;
 
+use Neos\ContentRepository\Domain\Model\Node;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\Flow\Annotations as Flow;
@@ -59,6 +60,7 @@ final class DocumentDescriptionService
             parentIsInList: false,
             breadcrumb: $this->breadcrumb($document),
             baseContextPath: $baseContextPath,
+            lastChangeTimestamp: $this->lastChangeTimestamp($changes),
             previewUrl: $previewUrl,
             // A document that was created in the workspace has no published version - there
             // is nothing to compare it with. A document that was created and removed again
@@ -132,6 +134,30 @@ final class DocumentDescriptionService
     }
 
     /**
+     * The time of the newest change of a document.
+     *
+     * It is the key the documents of the list are sorted by, when the list is sorted by the
+     * date of the changes instead of by the position of the documents in the tree.
+     *
+     * @param list<NodeInterface> $changes
+     */
+    public function lastChangeTimestamp(array $changes): ?int
+    {
+        $timestamp = null;
+        foreach ($changes as $change) {
+            if (!$change instanceof Node) {
+                continue;
+            }
+            $changeTimestamp = $change->getLastModificationDateTime()->getTimestamp();
+            if ($timestamp === null || $changeTimestamp > $timestamp) {
+                $timestamp = $changeTimestamp;
+            }
+        }
+
+        return $timestamp;
+    }
+
+    /**
      * The documents a document sits below, from the site down to its parent.
      *
      * @return list<string>
@@ -144,5 +170,34 @@ final class DocumentDescriptionService
         }
 
         return $labels;
+    }
+
+    /**
+     * The documents between a document and the nearest document of the list.
+     *
+     * The list shows the place of a document, as long as the document above it is in the
+     * list itself. A document whose parent has no changes is named above it - the documents
+     * between it and the document above it in the list, so that the way to the document is
+     * complete. The documents of the list are not named again: the list shows them.
+     *
+     * @param array<string, bool> $listedDocuments the context paths of the documents of the list
+     * @return list<string>
+     */
+    public function missingAncestors(NodeInterface $document, array $listedDocuments): array
+    {
+        $missing = [];
+        foreach ($this->nodeTreeService->documentAncestors($document) as $ancestor) {
+            if (isset($listedDocuments[$this->nodeTreeService->contextPathOf($ancestor)])) {
+                // the list shows the place of the document from here on
+                break;
+            }
+            $missing[] = $ancestor;
+        }
+
+        // the ancestors are the nearest first - the breadcrumb names them from the top down
+        return array_map(
+            static fn (NodeInterface $ancestor): string => $ancestor->getLabel(),
+            array_reverse($missing)
+        );
     }
 }

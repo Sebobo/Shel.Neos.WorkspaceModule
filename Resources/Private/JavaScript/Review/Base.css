@@ -61,6 +61,87 @@
 }
 
 /*
+ * The switcher of the order of the documents and of their changes.
+ *
+ * It stands in the header of the review, at the top right of it: the trigger shows the
+ * order that is chosen, the list of the orders opens over the review.
+ */
+.neos-module-management-workspaces {
+    .workspace-review-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--spacing-Full);
+    }
+
+    .workspace-review-sort-switcher {
+        position: relative;
+        flex: 0 0 auto;
+    }
+
+    .workspace-review-sort-trigger {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-Half);
+        margin: 0;
+        color: inherit;
+        font-size: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--textOnGray);
+        }
+    }
+
+    .workspace-review-sort-value {
+        white-space: nowrap;
+    }
+
+    /*
+     * The list of the orders is a popup of the browser: it sits in the layer above the
+     * page, so that the panel of the review - which scrolls - cannot cut it off.
+     */
+    .workspace-review-sort-list {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        min-width: 180px;
+        background: var(--grayDark);
+        border: var(--review-border);
+        box-shadow: var(--review-shadow);
+        display: none;
+
+        &:popover-open {
+            display: block;
+        }
+    }
+
+    .workspace-review-sort-option {
+        display: block;
+        padding: var(--spacing-Half) var(--review-padding);
+        color: var(--textOnGray);
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:hover {
+            background: var(--grayLight);
+        }
+
+        i {
+            margin-right: 1ch;
+        }
+
+        /* the check marks the chosen order - the space of it is kept in the other entries */
+        i.invisible {
+            visibility: hidden;
+        }
+    }
+}
+
+/*
  * The indicator that shows while a part of the review is loaded. The button that loads it
  * again is the indicator itself - it spins while the request is running.
  */

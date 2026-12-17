@@ -56,8 +56,9 @@ final class ChangeDescriptionService
      *
      * @param list<NodeInterface> $ancestors the containers the change sits in, the nearest one
      *                                        first
+     * @param string|null $author the one who changed the node last, if it is known
      */
-    public function describeChange(NodeInterface $node, array $ancestors = []): ChangeItem
+    public function describeChange(NodeInterface $node, array $ancestors = [], ?string $author = null): ChangeItem
     {
         $nodeStateChanged = $this->nodeStateDifferences($node);
         $type = 'changed';
@@ -98,9 +99,13 @@ final class ChangeDescriptionService
             lastModificationDateTime: $node instanceof Node
                 ? $node->getLastModificationDateTime()
                 : null,
+            lastModificationTimestamp: $node instanceof Node
+                ? $node->getLastModificationDateTime()->getTimestamp()
+                : null,
             relativeDateTimeLabel: $node instanceof Node
                 ? $this->relativeDateService->label($node->getLastModificationDateTime())
                 : null,
+            author: $author,
             contentChanges: $this->renderContentChanges($node),
             requiredParents: [],
             ancestors: $this->describeAncestors($ancestors),

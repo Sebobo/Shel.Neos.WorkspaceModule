@@ -24,6 +24,9 @@ final readonly class DocumentItem
 {
     /**
      * @param list<string> $breadcrumb the documents the document sits below, from the site down to its parent
+     * @param int|null $lastChangeTimestamp the time of the newest change of the document, as a timestamp - the sort key of the document
+     * @param \DateTimeInterface|null $lastChangeDateTime the time of the newest change of the document
+     * @param string|null $lastChangeLabel the time of the newest change of the document, in words
      */
     public function __construct(
         public string $contextPath,
@@ -40,6 +43,9 @@ final readonly class DocumentItem
         public bool $parentIsInList,
         public array $breadcrumb,
         public string $baseContextPath,
+        public ?int $lastChangeTimestamp = null,
+        public ?\DateTimeInterface $lastChangeDateTime = null,
+        public ?string $lastChangeLabel = null,
         public ?string $previewUrl = null,
         public ?string $previewBaseUrl = null,
     ) {

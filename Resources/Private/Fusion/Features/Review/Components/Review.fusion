@@ -95,9 +95,12 @@ prototype(Shel.Neos.WorkspaceModule:Component.Review) < prototype(Neos.Fusion:Co
         >
             <main class="neos-content neos-container-fluid">
                 <div class="neos-row-fluid">
-                    <legend>
-                        {private.i18n.id('review.unpublishedChanges').arguments([props.selectedWorkspaceLabel]).translate()}
-                    </legend>
+                    <div class="workspace-review-header">
+                        <legend>
+                            {private.i18n.id('review.unpublishedChanges').arguments([props.selectedWorkspaceLabel]).translate()}
+                        </legend>
+                        <Shel.Neos.WorkspaceModule:Component.SortSwitcher id="workspace-review-sort"/>
+                    </div>
                     <div
                         @if.hasAnotherBaseWorkspace={props.baseWorkspaceName != '' && props.baseWorkspaceName != 'live'}
                         class="workspace-review-base-workspace"

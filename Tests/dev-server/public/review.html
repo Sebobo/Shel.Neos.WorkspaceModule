@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <meta content='width=device-width, initial-scale=1.0' name='viewport'>
+    <title>Workspace Module - Review</title>
+    <link rel="stylesheet" href="/Styles/Module.css">
+</head>
+
+<body class='neos neos-module neos-controls'>
+<div class='neos-module-wrap'>
+    <div class='neos-content neos-container-fluid'>
+        <div class='neos-row-fluid'>
+            <div id='workspace-module-content' class='neos-module-management-workspaces'>
+                <div class='workspace-review-header'>
+                    <legend>Unpublished changes</legend>
+                    <div class='workspace-review-sort-switcher' data-role='sort-switcher' data-sort-mode='position'>
+                        <button
+                            type='button'
+                            class='neos-button workspace-review-sort-trigger'
+                            popovertarget='workspace-review-sort'
+                            aria-controls='workspace-review-sort'
+                            aria-expanded='false'
+                        >
+                            <i class='fas fa-sort'></i>
+                            <span class='workspace-review-sort-value'>Position</span>
+                            <i class='fas fa-caret-down'></i>
+                        </button>
+                        <div
+                            id='workspace-review-sort'
+                            class='neos-dropdown-content workspace-review-sort-list'
+                            popover='auto'
+                            data-placement='below'
+                        >
+                            <a class='workspace-review-sort-option' href='#' data-sort-mode='position' data-sort-label='Position'>
+                                <i class='fas fa-check'></i>
+                                <span>Position</span>
+                            </a>
+                            <a class='workspace-review-sort-option' href='#' data-sort-mode='date' data-sort-label='Datum'>
+                                <i class='fas fa-check invisible'></i>
+                                <span>Datum</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div id='document-tree'>
+                    <div class='workspace-review-panel-header'>
+                        <span class='workspace-review-panel-title'>Dokumente</span>
+                    </div>
+                    <div class='workspace-review-document-list'>
+                        <div class='workspace-review-site'>
+                            <div class='workspace-review-site-label'>Example</div>
+                            <div
+                                class='workspace-review-document-row'
+                                data-document='/sites/example'
+                                data-parent=''
+                                data-timestamp='1000'
+                            >
+                                <button type='button' class='workspace-review-document'>
+                                    <span class='workspace-review-document-title'>
+                                        <span class='workspace-review-document-label'>Startseite</span>
+                                        <span class='workspace-review-document-date' title='Letzte Änderung am 16.12.2026, 13:30' data-neos-toggle='tooltip'>vor 5 Minuten</span>
+                                        <span class='workspace-review-document-dimension'>Deutsch</span>
+                                    </span>
+                                </button>
+                            </div>
+                            <div class='workspace-review-document-breadcrumb' style='--level: 1'>
+                                <span class='workspace-review-document-breadcrumb-ancestor'>Leistungen</span>
+                            </div>
+                            <div
+                                class='workspace-review-document-row'
+                                data-document='/sites/example/about-us'
+                                data-parent='/sites/example'
+                                data-timestamp='2000'
+                            >
+                                <button type='button' class='workspace-review-document'>
+                                    <span class='workspace-review-document-title'>
+                                        <span class='workspace-review-document-label'>Über uns</span>
+                                        <span class='workspace-review-document-date' title='Letzte Änderung am 16.12.2026, 13:30' data-neos-toggle='tooltip'>vor 5 Minuten</span>
+                                        <span class='workspace-review-document-dimension'>Deutsch</span>
+                                    </span>
+                                </button>
+                            </div>
+                            <div
+                                class='workspace-review-document-row'
+                                data-document='/sites/example/contact'
+                                data-parent=''
+                                data-timestamp='5000'
+                            >
+                                <button type='button' class='workspace-review-document'>
+                                    <span class='workspace-review-document-title'>
+                                        <span class='workspace-review-document-label'>Kontakt</span>
+                                        <span class='workspace-review-document-date' title='Letzte Änderung am 16.12.2026, 13:30' data-neos-toggle='tooltip'>vor 5 Minuten</span>
+                                        <span class='workspace-review-document-dimension'>Deutsch</span>
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id='document-changes'>
+                    <div class='neos-content-change-document-header'>
+                        <span class='neos-content-change-document-label'>Startseite</span>
+                    </div>
+                    <div class='workspace-review-change-list'>
+                        <div class='neos-content-change' data-nodepath='/sites/example/first' data-timestamp='1000'>
+                            <span class='neos-content-change-label'>First</span>
+                        </div>
+                        <div class='neos-content-change' data-nodepath='/sites/example/second' data-timestamp='3000'>
+                            <span class='neos-content-change-label'>Second</span>
+                        </div>
+                        <div class='neos-content-change' data-nodepath='/sites/example/third' data-timestamp='2000'>
+                            <span class='neos-content-change-label'>Third</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src='/Scripts/htmx.min.js'></script>
+<script src='/Scripts/Module.js'></script>
+</body>
+</html>

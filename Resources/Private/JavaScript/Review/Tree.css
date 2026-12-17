@@ -312,6 +312,19 @@
         letter-spacing: var(--review-letter-spacing);
     }
 
+    /*
+     * The time of the newest change of a document.
+     *
+     * It keeps its place when the name of the document is too long - the name is cropped
+     * first.
+     */
+    .workspace-review-document-date {
+        flex: 0 0 auto;
+        color: var(--review-text-faint);
+        font-size: var(--fontSize-Small);
+        white-space: nowrap;
+    }
+
     .workspace-review-site {
         border-bottom: var(--review-border);
     }

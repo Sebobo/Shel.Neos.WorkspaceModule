@@ -434,6 +434,22 @@
                 <source>Documents</source>
                 <target>Dokumente</target>
             </trans-unit>
+            <trans-unit id="review.sort.label">
+                <source>Order</source>
+                <target>Reihenfolge</target>
+            </trans-unit>
+            <trans-unit id="review.sort.position">
+                <source>Position</source>
+                <target>Position</target>
+            </trans-unit>
+            <trans-unit id="review.sort.date">
+                <source>Date</source>
+                <target>Datum</target>
+            </trans-unit>
+            <trans-unit id="review.changeBy">
+                <source>Changed by {0}</source>
+                <target>Geändert von {0}</target>
+            </trans-unit>
             <trans-unit id="review.dimension.all">
                 <source>All variants</source>
                 <target>Alle Varianten</target>

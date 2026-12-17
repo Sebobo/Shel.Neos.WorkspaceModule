@@ -92,6 +92,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.DocumentTree) < prototype(Neos.Fus
                                 data-counts-new={document.pendingChanges.new + ''}
                                 data-counts-changed={document.pendingChanges.changed + ''}
                                 data-counts-removed={document.pendingChanges.removed + ''}
+                                data-timestamp={document.lastChangeTimestamp}
                                 data-hint-changes={private.i18n.id('review.hintChanges').quantity(2).arguments(['{0}']).translate()}
                                 data-hint-changes-one={private.i18n.id('review.hintChanges').quantity(1).arguments(['{0}']).translate()}
                                 data-hint-new={private.i18n.id('review.hintNew').arguments(['{0}']).translate()}
@@ -119,6 +120,14 @@ prototype(Shel.Neos.WorkspaceModule:Component.DocumentTree) < prototype(Neos.Fus
                                     <span class="workspace-review-document-title">
                                         <Shel.Neos.WorkspaceModule:Component.Icon icon={document.icon}/>
                                         <span class="workspace-review-document-label">{document.label}</span>
+                                        <span
+                                            @if.hasLastChange={document.lastChangeDateTime != null}
+                                            class="workspace-review-document-date"
+                                            title={private.i18n.id('review.lastChangeTitleWithoutAuthor').arguments([Date.formatCldrDateTime(document.lastChangeDateTime, "long")]).translate()}
+                                            data-neos-toggle="tooltip"
+                                        >
+                                            {document.lastChangeLabel || Date.formatCldrDateTime(document.lastChangeDateTime, 'short')}
+                                        </span>
                                         <span @if.hasDimension={document.dimensionLabel != ''} class="workspace-review-document-dimension">
                                             {document.dimensionLabel}
                                         </span>

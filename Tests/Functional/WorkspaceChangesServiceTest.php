@@ -183,6 +183,74 @@ class WorkspaceChangesServiceTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function theBreadcrumbNamesOnlyTheDocumentsThatAreNotInTheList(): void
+    {
+        // The home page is changed and in the list of the documents, the document below it is
+        // not, and the document below that one is.
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+        $home->setProperty('title', 'The new home');
+
+        $team = $this->nodeInTestWorkspace($this->sitePath('/home/team'));
+        self::assertInstanceOf(NodeInterface::class, $team);
+        $child = $team->createNode('child', $this->nodeTypeManager->getNodeType('Acme.Demo:Page'));
+        $child->setProperty('title', 'The new child');
+
+        $this->persistenceManager->persistAll();
+        $this->workspaceChangesService->clearCache();
+
+        $documents = $this->workspaceChangesService->getDocumentsWithChanges($this->testWorkspace());
+        $site = array_values($documents)[0];
+
+        $breadcrumbs = [];
+        foreach ($site['documents'] as $document) {
+            $breadcrumbs[$document->label] = $document->breadcrumb;
+        }
+
+        // The home page is in the list - the list shows its place, so it is not named again.
+        self::assertSame([], $breadcrumbs['The new home']);
+        // The document below the home page is not in the list - it is named above the document.
+        self::assertSame(['Team'], $breadcrumbs['The new child']);
+    }
+
+    #[Test]
+    public function aDocumentIsOnlyOnceInTheListOfTheDocuments(): void
+    {
+        $variantContext = $this->contextOfASecondVariant();
+        if ($variantContext === null) {
+            self::markTestSkipped('The installation has no dimension with a second value.');
+        }
+
+        // The home page is changed in the variant of the installation, its content is changed
+        // in another one. The other variant has no document of its own - the list of the
+        // documents must show the home page once, not twice.
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(NodeInterface::class, $home);
+        $home->setProperty('title', 'A new title');
+
+        $text = $home->getNode('main');
+        self::assertInstanceOf(NodeInterface::class, $text);
+        $textOfTheVariant = $text->getNode('text');
+        self::assertInstanceOf(NodeInterface::class, $textOfTheVariant);
+        $variantText = $textOfTheVariant->createVariantForContext($variantContext);
+        $variantText->setProperty('text', 'Another text');
+
+        $this->persistenceManager->persistAll();
+        $this->workspaceChangesService->clearCache();
+
+        $documents = $this->workspaceChangesService->getDocumentsWithChanges($this->testWorkspace());
+        $site = array_values($documents)[0];
+        $contextPaths = array_column($site['documents'], 'contextPath');
+
+        self::assertSame(
+            count($contextPaths),
+            count(array_unique($contextPaths)),
+            'every document is in the list once'
+        );
+        self::assertCount(1, $site['documents']);
+    }
+
+    #[Test]
     public function theDocumentsOfAVariantAreGroupedBelowTheDocumentOfThatVariant(): void
     {
         $variantContext = $this->contextOfASecondVariant();

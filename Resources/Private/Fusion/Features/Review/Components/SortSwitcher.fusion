@@ -1,0 +1,66 @@
+##
+# The switcher of the order of the documents and of their changes.
+#
+# The order is a setting of the browser and not of the review: it is kept in the local
+# storage of the browser, so that it is the same the next time the review is opened - and it
+# is the same for every workspace that is reviewed.
+#
+# The switcher is rendered in two places: above the list of the documents and above the
+# changes of the document that is open. Both show the order that is chosen.
+#
+prototype(Shel.Neos.WorkspaceModule:Component.SortSwitcher) < prototype(Neos.Fusion:Component) {
+    @propTypes {
+        @strict = true
+        id = ${PropTypes.string}
+    }
+
+    id = ''
+
+    @private {
+        i18n = ${I18n.id('').source('Main').package('Shel.Neos.WorkspaceModule')}
+        positionLabel = ${I18n.id('review.sort.position').source('Main').package('Shel.Neos.WorkspaceModule').translate()}
+        dateLabel = ${I18n.id('review.sort.date').source('Main').package('Shel.Neos.WorkspaceModule').translate()}
+    }
+
+    renderer = afx`
+        <div class="workspace-review-sort-switcher" data-role="sort-switcher" data-sort-mode="position">
+            <button
+                type="button"
+                class="neos-button workspace-review-sort-trigger"
+                popovertarget={props.id}
+                aria-controls={props.id}
+                aria-expanded="false"
+                title={private.i18n.id('review.sort.label').translate()}
+            >
+                <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-sort"/>
+                <span class="workspace-review-sort-value">{private.positionLabel}</span>
+                <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-caret-down"/>
+            </button>
+            <div
+                id={props.id}
+                class="neos-dropdown-content workspace-review-sort-list"
+                popover="auto"
+                data-placement="below"
+            >
+                <a
+                    class="workspace-review-sort-option"
+                    href="#"
+                    data-sort-mode="position"
+                    data-sort-label={private.positionLabel}
+                >
+                    <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-check"/>
+                    <span>{private.positionLabel}</span>
+                </a>
+                <a
+                    class="workspace-review-sort-option"
+                    href="#"
+                    data-sort-mode="date"
+                    data-sort-label={private.dateLabel}
+                >
+                    <Shel.Neos.WorkspaceModule:Component.Icon icon="fas fa-check"/>
+                    <span>{private.dateLabel}</span>
+                </a>
+            </div>
+        </div>
+    `
+}

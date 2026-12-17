@@ -334,6 +334,18 @@
             <trans-unit id="review.documents">
                 <source>Documents</source>
             </trans-unit>
+            <trans-unit id="review.sort.label">
+                <source>Order</source>
+            </trans-unit>
+            <trans-unit id="review.sort.position">
+                <source>Position</source>
+            </trans-unit>
+            <trans-unit id="review.sort.date">
+                <source>Date</source>
+            </trans-unit>
+            <trans-unit id="review.changeBy">
+                <source>Changed by {0}</source>
+            </trans-unit>
             <trans-unit id="review.dimension.all">
                 <source>All variants</source>
             </trans-unit>

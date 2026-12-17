@@ -267,4 +267,29 @@ class DocumentDescriptionServiceTest extends WorkspaceTestCase
 
         self::assertNull($document->lastChangeTimestamp);
     }
+
+    #[Test]
+    public function theTimeOfADocumentIsTheTimeOfItsOwnChanges(): void
+    {
+        // The home page is changed, and so is the document below it - the time of the home
+        // page is the time of its own change, not the time of the change below it.
+        $home = $this->nodeInTestWorkspace($this->sitePath('/home'));
+        self::assertInstanceOf(Node::class, $home);
+        $home->setProperty('title', 'A new title');
+
+        $team = $this->nodeInTestWorkspace($this->sitePath('/home/team'));
+        self::assertInstanceOf(NodeInterface::class, $team);
+        $team->setProperty('title', 'A new team');
+
+        $this->persistenceManager->persistAll();
+
+        $document = $this->documentDescriptionService->describeDocument($home, [$home]);
+
+        self::assertNotNull($document->lastChangeDateTime);
+        self::assertSame(
+            $home->getLastModificationDateTime()->getTimestamp(),
+            $document->lastChangeTimestamp
+        );
+        self::assertNotNull($document->lastChangeLabel);
+    }
 }

@@ -120,6 +120,14 @@ prototype(Shel.Neos.WorkspaceModule:Component.DocumentTree) < prototype(Neos.Fus
                                     <span class="workspace-review-document-title">
                                         <Shel.Neos.WorkspaceModule:Component.Icon icon={document.icon}/>
                                         <span class="workspace-review-document-label">{document.label}</span>
+                                        <span
+                                            @if.hasLastChange={document.lastChangeDateTime != null}
+                                            class="workspace-review-document-date"
+                                            title={private.i18n.id('review.lastChangeTitleWithoutAuthor').arguments([Date.formatCldrDateTime(document.lastChangeDateTime, "long")]).translate()}
+                                            data-neos-toggle="tooltip"
+                                        >
+                                            {document.lastChangeLabel || Date.formatCldrDateTime(document.lastChangeDateTime, 'short')}
+                                        </span>
                                         <span @if.hasDimension={document.dimensionLabel != ''} class="workspace-review-document-dimension">
                                             {document.dimensionLabel}
                                         </span>

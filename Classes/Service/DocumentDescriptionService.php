@@ -30,6 +30,7 @@ final class DocumentDescriptionService
         private readonly ContentDimensionService $contentDimensionService,
         private readonly NodeTreeService $nodeTreeService,
         private readonly PreviewUriService $previewUriService,
+        private readonly RelativeDateService $relativeDateService,
     ) {
     }
 
@@ -44,6 +45,7 @@ final class DocumentDescriptionService
         $kind = $this->kindOfDocument($document, $changes);
         $baseContextPath = $this->nodeTreeService->contextPathInBaseWorkspace($document);
         $previewUrl = $this->previewUriService->uriFor($this->nodeTreeService->contextPathOf($document));
+        $lastChange = $this->newestChange($changes);
 
         return new DocumentItem(
             contextPath: $this->nodeTreeService->contextPathOf($document),
@@ -60,7 +62,9 @@ final class DocumentDescriptionService
             parentIsInList: false,
             breadcrumb: $this->breadcrumb($document),
             baseContextPath: $baseContextPath,
-            lastChangeTimestamp: $this->lastChangeTimestamp($changes),
+            lastChangeTimestamp: $lastChange?->getTimestamp(),
+            lastChangeDateTime: $lastChange,
+            lastChangeLabel: $this->relativeDateService->label($lastChange),
             previewUrl: $previewUrl,
             // A document that was created in the workspace has no published version - there
             // is nothing to compare it with. A document that was created and removed again
@@ -137,24 +141,27 @@ final class DocumentDescriptionService
      * The time of the newest change of a document.
      *
      * It is the key the documents of the list are sorted by, when the list is sorted by the
-     * date of the changes instead of by the position of the documents in the tree.
+     * date of the changes instead of by the position of the documents in the tree - and the
+     * date the list shows.
+     *
+     * The changes of the documents below it are not counted: they have a row of their own.
      *
      * @param list<NodeInterface> $changes
      */
-    public function lastChangeTimestamp(array $changes): ?int
+    public function newestChange(array $changes): ?\DateTimeInterface
     {
-        $timestamp = null;
+        $newest = null;
         foreach ($changes as $change) {
             if (!$change instanceof Node) {
                 continue;
             }
-            $changeTimestamp = $change->getLastModificationDateTime()->getTimestamp();
-            if ($timestamp === null || $changeTimestamp > $timestamp) {
-                $timestamp = $changeTimestamp;
+            $changeDate = $change->getLastModificationDateTime();
+            if ($newest === null || $changeDate > $newest) {
+                $newest = $changeDate;
             }
         }
 
-        return $timestamp;
+        return $newest;
     }
 
     /**

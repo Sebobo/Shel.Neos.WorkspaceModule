@@ -134,6 +134,8 @@ final class WorkspaceChangesService
             breadcrumb: $this->documentDescriptionService->missingAncestors($document, $listedDocuments),
             baseContextPath: $description->baseContextPath,
             lastChangeTimestamp: $description->lastChangeTimestamp,
+            lastChangeDateTime: $description->lastChangeDateTime,
+            lastChangeLabel: $description->lastChangeLabel,
         );
     }
 

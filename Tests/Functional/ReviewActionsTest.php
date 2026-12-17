@@ -255,6 +255,23 @@ class ReviewActionsTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function theDocumentsOfTheReviewShowWhenTheyWereChangedLast(): void
+    {
+        $this->openReview();
+        $this->changeTheTitleOfTheHomePage('A new title');
+        $this->refreshTheContent();
+
+        $tree = (string)$this->request('documentTree')->getBody();
+
+        // The time of the newest change of a document stands next to its name.
+        self::assertSame(
+            1,
+            preg_match('/class="workspace-review-document-date"[^>]*>[^<]+</', $tree),
+            'the document shows the time of its last change'
+        );
+    }
+
+    #[Test]
     public function theReviewOffersTheOrderOfTheDocumentsAndOfTheirChanges(): void
     {
         $this->openReview();

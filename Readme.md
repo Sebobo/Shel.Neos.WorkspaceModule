@@ -89,6 +89,19 @@ Then apply database migrations
 ./flow doctrine:migrate
 ```
 
+### The assets of the user interface
+
+The javascript and the stylesheets of the user interface are built - they are not part of the
+repository. The released package contains them: the workflow "Create tag" builds them and
+commits them to the release.
+
+For a development installation, build them once
+
+```console
+yarn
+yarn build
+```
+
 ## Support
 
 * Neos 8.3 + 8.4

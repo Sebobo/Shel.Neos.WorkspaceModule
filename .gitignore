@@ -11,3 +11,8 @@ Tests/dev-server/dist
 .DS_Store
 .phpunit.cache
 .phpunit.result.cache
+
+# Compiled assets - they are built by the release workflow and committed with it.
+Resources/Public/Assets
+Resources/Public/Scripts
+Resources/Public/Styles

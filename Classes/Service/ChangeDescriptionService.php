@@ -91,7 +91,9 @@ final class ChangeDescriptionService
         }
 
         return new ChangeItem(
-            contextPath: $this->nodeTreeService->contextPathOf($node),
+            // The change is published and discarded by its context path - so it has to name
+            // the variant of the node, not the chain of the fallback of the preset.
+            contextPath: $this->nodeTreeService->variantContextPathOf($node),
             label: $node->getLabel(),
             icon: $this->nodeLabelService->iconOf($node),
             nodeTypeLabel: $this->nodeLabelService->nodeTypeLabel($node),

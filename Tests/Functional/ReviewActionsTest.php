@@ -109,6 +109,34 @@ class ReviewActionsTest extends WorkspaceTestCase
     }
 
     #[Test]
+    public function theLinkToTheContentModulePointsToTheContentModule(): void
+    {
+        $this->openReview();
+        $home = $this->changeTheTitleOfTheHomePage('A new title');
+
+        $response = $this->request('documentChanges', ['document' => $home->getContextPath()]);
+        self::assertSame(200, $response->getStatusCode(), $this->answerOf($response));
+
+        // The link opens the content module with the document - the node is the argument of
+        // the module, and it is encoded, so that the path of the node stays intact.
+        $body = (string)$response->getBody();
+        self::assertStringContainsString('neos/content?node=', $body);
+        self::assertStringContainsString(rawurlencode($home->getContextPath()), $body);
+
+        // The document is addressed with the chain of the fallback of the preset: that is
+        // how the interface knows its nodes. Which values the chain has, depends on the
+        // installation - the preset of the default language can have a fallback or not.
+        $node = rawurldecode($this->nodeArgumentOfTheContentModuleLink($body));
+        self::assertStringStartsWith($home->getPath() . '@test;', $node);
+        foreach ($home->getContext()->getDimensions() as $dimensionName => $dimensionValues) {
+            self::assertStringContainsString(
+                $dimensionName . '=' . implode(',', $dimensionValues),
+                $node
+            );
+        }
+    }
+
+    #[Test]
     public function theReviewShowsTheDocumentsAndTheirChanges(): void
     {
         $this->changeTheTitleOfTheHomePage('A new title');
@@ -840,6 +868,20 @@ class ReviewActionsTest extends WorkspaceTestCase
         self::assertSame(200, $response->getStatusCode(), $this->answerOf($response));
 
         preg_match_all('/data-nodepath="([^"]*)"/', (string)$response->getBody(), $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * The node the link to the content module points to.
+     *
+     * @param string $body the answer of the review
+     */
+    private function nodeArgumentOfTheContentModuleLink(string $body): string
+    {
+        if (preg_match('/neos\/content\?node=([^"]*)"/', $body, $matches) !== 1) {
+            self::fail('the answer holds no link to the content module');
+        }
 
         return $matches[1];
     }

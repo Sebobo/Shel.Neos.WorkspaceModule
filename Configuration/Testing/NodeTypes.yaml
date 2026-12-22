@@ -3,9 +3,16 @@
 # The super type is the document of the core: it exists in every version of Neos, so that
 # the tests run against the distribution of the CI as well.
 #
+# The document of the tests has the label of the core - the title of the document. An
+# installation may give its own label to the documents it creates - the tests of the module
+# do not depend on it.
+'Acme.Demo:Page':
+  label: "${Neos.Node.labelForNode(node).properties('title', 'text')}"
+
 'Shel.Neos.WorkspaceModule:Testing:PageWithReference':
   superTypes:
     'Neos.Neos:Document': true
+  label: "${Neos.Node.labelForNode(node).properties('title', 'text')}"
   properties:
     reference:
       type: reference
@@ -17,6 +24,7 @@
 'Shel.Neos.WorkspaceModule:Testing:PageWithValues':
   superTypes:
     'Neos.Neos:Document': true
+  label: "${Neos.Node.labelForNode(node).properties('title', 'text')}"
   properties:
     address:
       type: 'Shel\Neos\WorkspaceModule\Tests\Fixtures\Domain\Model\PostalAddress'

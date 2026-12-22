@@ -109,17 +109,18 @@ final class WorkspaceChangesService
         $level = 0;
         $nearestListedAncestor = null;
         foreach (array_reverse($ancestors) as $ancestor) {
-            $ancestorContextPath = $this->nodeTreeService->contextPathOf($ancestor);
+            $ancestorContextPath = $this->nodeTreeService->variantContextPathOf($ancestor);
             if (isset($listedDocuments[$ancestorContextPath])) {
                 $level++;
                 $nearestListedAncestor = $ancestorContextPath;
             }
         }
         $parentIsInList = $ancestors !== []
-            && isset($listedDocuments[$this->nodeTreeService->contextPathOf($ancestors[0])]);
+            && isset($listedDocuments[$this->nodeTreeService->variantContextPathOf($ancestors[0])]);
 
         return new DocumentItem(
             contextPath: $description->contextPath,
+            contentModuleContextPath: $description->contentModuleContextPath,
             label: $description->label,
             icon: $description->icon,
             dimensionLabel: $description->dimensionLabel,
@@ -160,7 +161,7 @@ final class WorkspaceChangesService
 
         $changesByContextPath = [];
         foreach ($changes as $change) {
-            $changesByContextPath[$this->nodeTreeService->contextPathOf($change)] = true;
+            $changesByContextPath[$this->nodeTreeService->variantContextPathOf($change)] = true;
         }
 
         $entries = [];
@@ -196,7 +197,7 @@ final class WorkspaceChangesService
                 author: $change->author,
                 contentChanges: $change->contentChanges,
                 requiredParents: $requiredParent instanceof NodeInterface
-                    ? [$this->nodeTreeService->contextPathOf($requiredParent)]
+                    ? [$this->nodeTreeService->variantContextPathOf($requiredParent)]
                     : [],
                 ancestors: $change->ancestors,
                 movedFrom: $change->movedFrom,
@@ -445,17 +446,6 @@ final class WorkspaceChangesService
     }
 
     /**
-     * A node of the workspace, addressed by its identifier.
-     */
-    public function findNodeInWorkspace(Workspace $workspace, string $identifier): ?NodeInterface
-    {
-        $context = $this->contextFactory->create(['workspaceName' => $workspace->getName()]);
-        $node = $context->getNodeByIdentifier($identifier);
-
-        return $node instanceof NodeInterface ? $node : null;
-    }
-
-    /**
      * Forgets the grouped changes, so that a change that was just published or discarded is
      * not calculated from the state before.
      */
@@ -525,7 +515,7 @@ final class WorkspaceChangesService
             if (!$this->nodeTreeService->isNewInBaseWorkspace($ancestor)) {
                 continue;
             }
-            if (!isset($changesByContextPath[$this->nodeTreeService->contextPathOf($ancestor)])) {
+            if (!isset($changesByContextPath[$this->nodeTreeService->variantContextPathOf($ancestor)])) {
                 // The ancestor is not one of the changes of the document, so there is no
                 // checkbox that could be selected with the change.
                 continue;
@@ -570,7 +560,7 @@ final class WorkspaceChangesService
             // document was read with is not the same: a change in a variant that has no
             // document of its own falls back to the document of another variant, and that
             // document would be in the list twice.
-            $documentKey = $this->nodeTreeService->contextPathOf($document);
+            $documentKey = $this->nodeTreeService->variantContextPathOf($document);
             if (!isset($documents[$documentKey])) {
                 $documents[$documentKey] = [
                     'document' => $document,

@@ -24,12 +24,16 @@ final readonly class DocumentItem
 {
     /**
      * @param list<string> $breadcrumb the documents the document sits below, from the site down to its parent
+     * @param string $contextPath the path of the variant of the document, as the review addresses it
+     * @param string $contentModuleContextPath the path of the document as the content module knows it,
+     *                                           with the chain of the fallback of the preset
      * @param int|null $lastChangeTimestamp the time of the newest change of the document, as a timestamp - the sort key of the document
      * @param \DateTimeInterface|null $lastChangeDateTime the time of the newest change of the document
      * @param string|null $lastChangeLabel the time of the newest change of the document, in words
      */
     public function __construct(
         public string $contextPath,
+        public string $contentModuleContextPath,
         public string $label,
         public ?string $icon,
         public string $dimensionLabel,

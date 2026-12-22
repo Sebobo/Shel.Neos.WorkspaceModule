@@ -48,7 +48,12 @@ final class DocumentDescriptionService
         $lastChange = $this->newestChange($changes);
 
         return new DocumentItem(
-            contextPath: $this->nodeTreeService->contextPathOf($document),
+            // The review addresses the document by the path of its variant: the path names
+            // one variant of a document, and the review works with one variant at a time.
+            contextPath: $this->nodeTreeService->variantContextPathOf($document),
+            // The content module is opened with the path of the document as the interface
+            // knows it - with the chain of the fallback of the preset.
+            contentModuleContextPath: $this->nodeTreeService->contextPathOf($document),
             label: $document->getLabel(),
             icon: $this->nodeLabelService->iconOf($document),
             dimensionLabel: implode(', ', $this->contentDimensionService->describeDimensions($document)),
@@ -194,7 +199,7 @@ final class DocumentDescriptionService
     {
         $missing = [];
         foreach ($this->nodeTreeService->documentAncestors($document) as $ancestor) {
-            if (isset($listedDocuments[$this->nodeTreeService->contextPathOf($ancestor)])) {
+            if (isset($listedDocuments[$this->nodeTreeService->variantContextPathOf($ancestor)])) {
                 // the list shows the place of the document from here on
                 break;
             }

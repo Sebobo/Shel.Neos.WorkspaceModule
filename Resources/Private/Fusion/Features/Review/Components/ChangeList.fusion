@@ -36,18 +36,24 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeList) < prototype(Neos.Fusio
         }
         # The content module with the document that is open: the module of the neos.ui, which
         # takes the node as its argument. The document is addressed by its context path, so
-        # that the variant of the review is the one that is opened.
+        # that the variant of the review is the one that is opened - with the chain of the
+        # fallback of the preset, as the interface knows its nodes.
         #
         # The uri is built for the *main* request: the request of the review is a subrequest
         # with an argument namespace, and the arguments of a uri that is built for it would
         # end up in that namespace - the content module would not find the node.
+        #
+        # The node is *not* an argument of the uri builder: the builder hands the arguments
+        # to the routes, and the route of the frontend tries to resolve the node - which
+        # fails for a document that does not exist in the live workspace. The node is
+        # therefore added to the query of the uri afterwards.
         contentModuleUriTemplate = Neos.Fusion:ActionUri {
             request = ${request.parentRequest}
             package = 'Neos.Neos.Ui'
             controller = 'Backend'
             action = 'index'
             format = 'html'
-            arguments.node = '---node---'
+            absolute = true
         }
         # The preview of the document: the page as it is rendered in a workspace.
         #
@@ -59,6 +65,9 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeList) < prototype(Neos.Fusio
         # A document that was created in the workspace has no published version - there is
         # nothing to compare it with.
         previewBaseUrl = ${props.document.previewBaseUrl}
+        # The path of the document as the content module knows it. There is no document when
+        # the review does not know the document that is open any more.
+        contentModuleContextPath = ${props.document != null ? props.document.contentModuleContextPath : ''}
     }
     renderer = afx`
         <div
@@ -98,7 +107,7 @@ prototype(Shel.Neos.WorkspaceModule:Component.ChangeList) < prototype(Neos.Fusio
                     class="workspace-review-reload workspace-review-open"
                     title={private.i18n.id('review.openInContentModule').translate()}
                     data-neos-toggle="tooltip"
-                    href={String.replace(private.contentModuleUriTemplate, '---node---', props.documentIdentifier)}
+                    href={private.contentModuleUriTemplate + '?node=' + String.rawUrlEncode(private.contentModuleContextPath)}
                     target="_blank"
                     rel="noopener"
                 >

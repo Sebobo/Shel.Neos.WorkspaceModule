@@ -383,15 +383,31 @@ final class NodeTreeService
     }
 
     /**
-     * The context path of a node, with the dimension values of its own variant.
+     * The context path of a node, with the dimension values of the context it was read with.
      *
      * The context path of a node depends on the context it was read with: the values of the
-     * context are the values of the preset, with the chain of its fallback. The values of
-     * the node itself are the ones that tell its variants apart - so they are the ones that
-     * belong into the context path of the review: a context path names one variant of a
-     * document, not a whole chain of them.
+     * context are the values of the preset, with the chain of its fallback. The user interface
+     * of Neos addresses its nodes with such a context path - so a path that is sent to the
+     * interface has to carry the chain, not only the value of the node.
      */
     public function contextPathOf(NodeInterface $node): string
+    {
+        return NodePaths::generateContextPath(
+            $node->getPath(),
+            $node->getContext()->getWorkspaceName(),
+            $node->getContext()->getDimensions(),
+        );
+    }
+
+    /**
+     * The context path that names the variant of a node: the path of the node with the
+     * dimension values of the node itself.
+     *
+     * The values of the node are the ones that tell its variants apart - the context of the
+     * node carries the chain of the fallback of the preset, which is the same for every
+     * variant. So this is the path that names exactly one variant of a document.
+     */
+    public function variantContextPathOf(NodeInterface $node): string
     {
         return NodePaths::generateContextPath(
             $node->getPath(),
